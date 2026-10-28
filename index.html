@@ -2043,6 +2043,25 @@
     <!-- Application Logic Scripts -->
     <script>
         // ===================================================================
+        // XSS GUARDS — ข้อความที่ผู้ใช้กรอก (หมายเหตุ ชื่อ หัวข้อ ฯลฯ) ห้ามใส่ลง HTML ตรง ๆ
+        // ===================================================================
+        // ใช้กับทุก ${...} ใน template ที่ลง innerHTML (ทั้งเนื้อหาและค่าใน attribute ที่ครอบด้วย "...")
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"'`]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[ch]));
+        }
+        // ใช้กับค่าที่ใส่เป็นสตริงในวงเล็บของ onclick="fn('${jsArg(x)}')" — escape เป็น JS string ก่อน
+        // ผลลัพธ์เหลือแต่อักขระปลอดภัย (ตัวอักษร/ตัวเลข/ภาษาไทย/เครื่องหมายทั่วไป) จึงไม่หลุดทั้งจากสตริง JS และจาก attribute HTML
+        function jsArg(s) {
+            return String(s == null ? '' : s).replace(/[^A-Za-z0-9 _.,:;\-\/()\[\]@#%+=?!~ -‧‪-￿]/g,
+                ch => '\\u' + ('0000' + ch.charCodeAt(0).toString(16)).slice(-4));
+        }
+        // ลิงก์ที่ผู้ใช้ให้มา (href/iframe) — อนุญาตเฉพาะ https/http/blob และรูป data:image เท่านั้น กัน javascript: ฯลฯ
+        function safeUrl(u) {
+            const s = String(u == null ? '' : u).trim();
+            return /^(https?:\/\/|blob:|data:image\/)/i.test(s) ? s : '';
+        }
+
+        // ===================================================================
         // SEED DATA — ข้อมูลตั้งต้น (สร้างจาก BuildTrack_Backup_2026-07-29)
         // รูปภาพ base64 เดิมถูกลบออกทั้งหมดแล้ว (photos = [] / sitePlan = null)
         // ===================================================================
@@ -5301,7 +5320,7 @@
             // กันนับซ้ำ: ถ้า Sequence เดียวกันของแปลงเดียวกันมีมากกว่า 1 แถว (เช่น บันทึกซ้ำ/แก้ไข) ให้เหลือแถวเดียวที่วันที่ล่าสุด
             const dedupMap = new Map();
             records.forEach(r => {
-                const key = `${r.unitId}|${r.seqIndex}`;
+                const key = `${escapeHtml(r.unitId)}|${escapeHtml(r.seqIndex)}`;
                 const existing = dedupMap.get(key);
                 if (!existing || (r.recordDate && r.recordDate > existing.recordDate)) {
                     dedupMap.set(key, r);
@@ -5343,8 +5362,8 @@
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-900 text-white p-2.5 rounded-xl gap-2">
                         <div>
                             <div class="text-[9px] text-blue-400 font-bold uppercase tracking-wider">PROJECT MASTER PLAN SUMMARY</div>
-                            <h4 class="text-sm font-bold">${project.name}</h4>
-                            <p class="text-[10px] text-slate-300">ทำเล: ${project.location || 'ไม่ระบุ'} • รหัส: ${project.id}</p>
+                            <h4 class="text-sm font-bold">${escapeHtml(project.name)}</h4>
+                            <p class="text-[10px] text-slate-300">ทำเล: ${escapeHtml(project.location || 'ไม่ระบุ')} • รหัส: ${escapeHtml(project.id)}</p>
                         </div>
                         <div class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center space-x-1.5">
                             <i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>
@@ -5353,7 +5372,7 @@
                     </div>
 
                     <div id="plan-masterplan-frame" class="relative w-full h-[220px] rounded-xl overflow-hidden border-2 border-slate-200 bg-slate-900 shadow-lg select-none">
-                        <img id="plan-masterplan-image" src="${planSrc}" onload="repositionPlanMasterPlanPins()" class="w-full h-full object-fill opacity-90">
+                        <img id="plan-masterplan-image" src="${escapeHtml(planSrc)}" onload="repositionPlanMasterPlanPins()" class="w-full h-full object-fill opacity-90">
                         ${project.units ? project.units.filter(u => u.pinX !== undefined && u.pinY !== undefined).map(u => {
                             const uProg = calculateUnitProgress(project.id, u.id);
                             const uStatus = calculateUnitStatus(u, uProg, getUnitActualDoneCount(project.id, u.id));
@@ -5372,10 +5391,10 @@
                             }
 
                             return `
-                                <div class="absolute pin-marker z-20" data-pin-x="${u.pinX}" data-pin-y="${u.pinY}" style="left: ${u.pinX}%; top: ${u.pinY}%;" title="${u.name} (${statusLabel})">
+                                <div class="absolute pin-marker z-20" data-pin-x="${escapeHtml(u.pinX)}" data-pin-y="${escapeHtml(u.pinY)}" style="left: ${escapeHtml(u.pinX)}%; top: ${escapeHtml(u.pinY)}%;" title="${escapeHtml(u.name)} (${statusLabel})">
                                     <div class="${pinColor} border rounded-full px-0.5 py-[0.5px] sm:px-1 sm:py-[1px] text-[4px] sm:text-[5.5px] font-extrabold flex items-center gap-0.5 shadow-md whitespace-nowrap">
                                         <i class="fa-solid fa-house text-[3px] sm:text-[4.5px]"></i>
-                                        <span>${u.name}</span>
+                                        <span>${escapeHtml(u.name)}</span>
                                         <span class="hidden sm:inline-block bg-black/30 rounded-full px-0.5 text-[4.5px]">${uProg}%</span>
                                     </div>
                                 </div>
@@ -5420,22 +5439,23 @@
             if (container.dataset.embedState === stateKey) return;
             container.dataset.embedState = stateKey;
 
-            if (project && project.excelEmbedUrl) {
+            // iframe รับเฉพาะลิงก์ http(s) — กัน javascript: / data: ที่ถูกฝังมาในข้อมูลแล้วรันในหน้าแอป
+            if (project && /^https?:\/\//i.test(project.excelEmbedUrl || '')) {
                 container.innerHTML = `
                     <div class="h-full flex flex-col gap-1.5">
                         <div class="text-[11px] font-semibold text-slate-600">ตารางสรุป Excel Online (สด)</div>
                         <div class="relative w-full flex-1 rounded-xl overflow-hidden border-2 border-slate-200 shadow-lg" style="min-height: 220px;">
-                            <iframe id="plan-excel-iframe" data-src="${project.excelEmbedUrl}" src="${project.excelEmbedUrl}" style="border: 0; position: absolute; top: 0; left: 0; width: 154%; height: 154%; transform: scale(0.65); transform-origin: 0 0;"></iframe>
+                            <iframe id="plan-excel-iframe" data-src="${escapeHtml(project.excelEmbedUrl)}" src="${escapeHtml(project.excelEmbedUrl)}" style="border: 0; position: absolute; top: 0; left: 0; width: 154%; height: 154%; transform: scale(0.65); transform-origin: 0 0;"></iframe>
                             <div class="absolute top-2 right-2 flex gap-1.5">
                                 <button onclick="reloadExcelEmbedIframe()" title="โหลดตารางใหม่ (กดถ้าค้าง)" class="bg-slate-900/80 hover:bg-slate-900 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow"><i class="fa-solid fa-rotate-right"></i></button>
-                                ${isAdmin ? `<button onclick="openExcelEmbedModal('${project.id}')" title="แก้ไขลิงก์ฝัง Excel" class="bg-slate-900/80 hover:bg-slate-900 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow"><i class="fa-solid fa-pen"></i></button>` : ''}
+                                ${isAdmin ? `<button onclick="openExcelEmbedModal('${jsArg(project.id)}')" title="แก้ไขลิงก์ฝัง Excel" class="bg-slate-900/80 hover:bg-slate-900 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow"><i class="fa-solid fa-pen"></i></button>` : ''}
                             </div>
                         </div>
                     </div>
                 `;
             } else if (isAdmin && project) {
                 container.innerHTML = `
-                    <button onclick="openExcelEmbedModal('${project.id}')" class="w-full h-full min-h-[220px] rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 transition flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-blue-600">
+                    <button onclick="openExcelEmbedModal('${jsArg(project.id)}')" class="w-full h-full min-h-[220px] rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 transition flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-blue-600">
                         <i class="fa-solid fa-table-cells text-2xl"></i>
                         <span class="text-xs font-semibold">+ ฝังตาราง Excel Online สด</span>
                     </button>
@@ -5675,7 +5695,7 @@
                 : '';
 
             const labelColHtml = rows.map(r => `
-                <div class="h-7 flex items-center justify-center text-[11px] font-semibold text-slate-700 border-b border-r border-slate-100 truncate px-1" title="${r.projectName} — ${r.unitName}">${r.unitName}</div>
+                <div class="h-7 flex items-center justify-center text-[11px] font-semibold text-slate-700 border-b border-r border-slate-100 truncate px-1" title="${escapeHtml(r.projectName)} — ${escapeHtml(r.unitName)}">${escapeHtml(r.unitName)}</div>
             `).join('');
 
             const barRowsHtml = rows.map(r => {
@@ -5683,8 +5703,8 @@
                     const leftPct = ((s.start - rangeMin) / rangeSpan) * 100;
                     const widthPct = Math.max(0.3, ((s.end - s.start) / rangeSpan) * 100);
                     const color = GANTT_COLORS[(s.seqIndex - 1) % GANTT_COLORS.length];
-                    const seqName = masterSequences[s.seqIndex - 1] || `Sequence ${s.seqIndex}`;
-                    const bar = `<div class="absolute top-[7px] h-[14px] rounded shadow-sm" style="left:${leftPct}%; width:${widthPct}%; background:${color}" title="Sequence ${s.seqIndex}: ${seqName} (${toISODateStr(new Date(s.start))} ถึง ${toISODateStr(new Date(s.end))})"></div>`;
+                    const seqName = masterSequences[s.seqIndex - 1] || `Sequence ${escapeHtml(s.seqIndex)}`;
+                    const bar = `<div class="absolute top-[7px] h-[14px] rounded shadow-sm" style="left:${leftPct}%; width:${widthPct}%; background:${color}" title="Sequence ${escapeHtml(s.seqIndex)}: ${escapeHtml(seqName)} (${toISODateStr(new Date(s.start))} ถึง ${toISODateStr(new Date(s.end))})"></div>`;
                     // Sequence 1-5 (ช่วงที่โครงการจัดการเอง) มีเส้นขาวพาดกลางแถบ แยกความรู้สึกจาก Sequence 6-10 เพิ่มเติมจากสีเข้ม-สว่างอย่างเดียว
                     const centerLine = s.seqIndex <= 5
                         ? `<div class="absolute top-[13px] h-[2px] rounded-full bg-white/80 pointer-events-none" style="left:${leftPct}%; width:${widthPct}%;"></div>`
@@ -5699,7 +5719,7 @@
             const legendHtml = legendOrder.map(idx => `
                 <div class="flex items-center gap-1.5 text-xs text-slate-600 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-sm inline-block shrink-0" style="background:${GANTT_COLORS[idx % GANTT_COLORS.length]}"></span>
-                    <span class="truncate" title="Sequence ${idx + 1}: ${(masterSequences[idx] || `Sequence ${idx + 1}`).replace(/^Sequence\s*\d+[:\s]*/i, '')}">Seq ${idx + 1}: ${(masterSequences[idx] || `Sequence ${idx + 1}`).replace(/^Sequence\s*\d+[:\s]*/i, '')}</span>
+                    <span class="truncate" title="Sequence ${idx + 1}: ${escapeHtml((masterSequences[idx] || `Sequence ${idx + 1}`).replace(/^Sequence\s*\d+[:\s]*/i, ''))}">Seq ${idx + 1}: ${escapeHtml((masterSequences[idx] || `Sequence ${idx + 1}`).replace(/^Sequence\s*\d+[:\s]*/i, ''))}</span>
                 </div>
             `).join('');
 
@@ -5711,12 +5731,12 @@
                     const isDelayed = u.tier === 'delayed';
                     const badgeCls = isDelayed ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
                     const badgeLabel = isDelayed ? 'ล่าช้า' : 'เสี่ยงล่าช้า';
-                    const projTag = (!filterProjId || filterProjId === 'ALL') ? ` <span class="text-slate-400 font-normal">(${u.projectName})</span>` : '';
+                    const projTag = (!filterProjId || filterProjId === 'ALL') ? ` <span class="text-slate-400 font-normal">(${escapeHtml(u.projectName)})</span>` : '';
                     return `
                         <div class="flex items-start justify-between gap-2 text-xs py-1 border-b border-rose-100/70 last:border-0">
                             <div class="min-w-0">
-                                <div class="font-semibold text-slate-800 truncate">${u.unitName}${projTag}</div>
-                                <div class="text-slate-500">${u.actualDone}/${u.totalSeq} Sequence${u.plannedSeqName ? ` · แผนควรถึง ${u.plannedSeqName}` : ''}</div>
+                                <div class="font-semibold text-slate-800 truncate">${escapeHtml(u.unitName)}${projTag}</div>
+                                <div class="text-slate-500">${u.actualDone}/${u.totalSeq} Sequence${u.plannedSeqName ? ` · แผนควรถึง ${escapeHtml(u.plannedSeqName)}` : ''}</div>
                             </div>
                             <span class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeLabel}</span>
                         </div>
@@ -5901,7 +5921,7 @@
                 schedule.forEach(entry => {
                     if (getQueueEntryProjectId(entry, res) !== projectId) return; // เฉพาะคิวงานของโครงการที่กำลังดูอยู่
                     if (!entry.unitId || !entry.feedsSeq) return;
-                    const key = `${entry.unitId}::${entry.feedsSeq}`;
+                    const key = `${escapeHtml(entry.unitId)}::${escapeHtml(entry.feedsSeq)}`;
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push({
                         resourceId: res.id,
@@ -5927,7 +5947,7 @@
                     unitId,
                     unitName: contributors[0].unitName,
                     feedsSeq,
-                    seqName: masterSequences[feedsSeq - 1] || `Sequence ${feedsSeq}`,
+                    seqName: masterSequences[feedsSeq - 1] || `Sequence ${escapeHtml(feedsSeq)}`,
                     readyDate: new Date(maxFinishTime),
                     contributors: contributorsWithFloat
                 });
@@ -5940,7 +5960,7 @@
             if (!filterEl) return;
 
             const currentVal = filterEl.value;
-            const options = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const options = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             if (filterEl.innerHTML !== options) {
                 filterEl.innerHTML = options;
                 filterEl.value = projectsData.some(p => p.id === currentVal) ? currentVal : (projectsData[0]?.id || '');
@@ -5994,7 +6014,7 @@
                 const projectIds = [...new Set((r.queue || []).map(q => getQueueEntryProjectId(q, r)).filter(Boolean))];
                 const projectNames = projectIds.map(pid => projectsData.find(p => p.id === pid)?.name).filter(Boolean);
                 const projectTagsHtml = projectNames.length > 0
-                    ? projectNames.map(n => `<span class="bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-full text-[10px] font-semibold">${n}</span>`).join(' ')
+                    ? projectNames.map(n => `<span class="bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-full text-[10px] font-semibold">${escapeHtml(n)}</span>`).join(' ')
                     : '<span class="text-[10px] text-slate-400">ยังไม่มีคิวงาน</span>';
 
                 const conflicts = findResourceConflicts(r);
@@ -6007,19 +6027,19 @@
                 return `
                     <div class="border ${conflicts.length > 0 ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'} rounded-xl p-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <button type="button" onclick="toggleResourceCard('${r.id}')" class="flex-1 min-w-0 flex items-center gap-2 flex-wrap text-left">
-                                <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform shrink-0" id="cp-resource-chevron-${r.id}"></i>
-                                <span class="font-bold text-slate-800 text-sm">${r.name}${r.active === false ? ' <span class="text-[10px] text-slate-400 font-normal">(ปิดใช้งาน)</span>' : ''}</span>
+                            <button type="button" onclick="toggleResourceCard('${jsArg(r.id)}')" class="flex-1 min-w-0 flex items-center gap-2 flex-wrap text-left">
+                                <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform shrink-0" id="cp-resource-chevron-${escapeHtml(r.id)}"></i>
+                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(r.name)}${r.active === false ? ' <span class="text-[10px] text-slate-400 font-normal">(ปิดใช้งาน)</span>' : ''}</span>
                                 ${conflictBadge}
                             </button>
                             <div class="flex gap-2 shrink-0">
-                                <button onclick="openQueueModal('${r.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-list-ol mr-1"></i>คิวงาน</button>
-                                ${canEdit ? `<button onclick="openEditResourceModal('${r.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1.5 rounded-lg text-xs font-semibold">แก้ไข</button>` : ''}
+                                <button onclick="openQueueModal('${jsArg(r.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-list-ol mr-1"></i>คิวงาน</button>
+                                ${canEdit ? `<button onclick="openEditResourceModal('${jsArg(r.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1.5 rounded-lg text-xs font-semibold">แก้ไข</button>` : ''}
                             </div>
                         </div>
-                        <div id="cp-resource-detail-${r.id}" class="space-y-1 mt-2 pl-4 hidden">
-                            <div class="text-[11px] text-slate-500">อัตรา ${r.dailyRate} ${r.unitLabel || 'หน่วย'}/วัน · ${calendarLabel} · เริ่ม ${r.startDate || '-'}</div>
-                            <div class="text-[11px] text-slate-500">คิวงาน ${(r.queue || []).length} แถว รวม ${totalWorkQty} ${r.unitLabel || 'หน่วย'} · คำนวณเสร็จ ${finishDate}</div>
+                        <div id="cp-resource-detail-${escapeHtml(r.id)}" class="space-y-1 mt-2 pl-4 hidden">
+                            <div class="text-[11px] text-slate-500">อัตรา ${escapeHtml(r.dailyRate)} ${escapeHtml(r.unitLabel || 'หน่วย')}/วัน · ${calendarLabel} · เริ่ม ${escapeHtml(r.startDate || '-')}</div>
+                            <div class="text-[11px] text-slate-500">คิวงาน ${(r.queue || []).length} แถว รวม ${totalWorkQty} ${escapeHtml(r.unitLabel || 'หน่วย')} · คำนวณเสร็จ ${finishDate}</div>
                             <div class="flex items-center gap-1 flex-wrap">${projectTagsHtml}</div>
                         </div>
                     </div>
@@ -6130,7 +6150,7 @@
 
             const projSel = document.getElementById('cp-new-queue-project-select');
             const currentProjVal = projSel.value;
-            projSel.innerHTML = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            projSel.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             projSel.value = projectsData.some(p => p.id === currentProjVal) ? currentProjVal : (projectsData[0]?.id || '');
 
             onQueueProjectChange();
@@ -6170,7 +6190,7 @@
                     if (q.feedsSeq === feedsSeq && q.note) notesSet.add(q.note);
                 });
             });
-            datalist.innerHTML = Array.from(notesSet).map(item => `<option value="${item}"></option>`).join('');
+            datalist.innerHTML = Array.from(notesSet).map(item => `<option value="${escapeHtml(item)}"></option>`).join('');
         }
 
         // dropdown รายชื่อแปลงบ้านจริงของโครงการ (อ่านอย่างเดียว)
@@ -6179,7 +6199,7 @@
             if (!sel) return;
             const project = projectsData.find(p => p.id === projectId);
             const units = project?.units || [];
-            sel.innerHTML = units.map(u => `<option value="${u.id}">${u.name}</option>`).join('') || '<option value="">-- ไม่มีแปลงบ้าน --</option>';
+            sel.innerHTML = units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('') || '<option value="">-- ไม่มีแปลงบ้าน --</option>';
         }
 
         // dropdown รายชื่อ Sequence จริงของระบบ (อ่านอย่างเดียว)
@@ -6190,7 +6210,7 @@
             let html = '';
             for (let i = 1; i <= totalSeq; i++) {
                 const label = (masterSequences[i - 1] || '').replace(/^Sequence\s*\d+[:\s]*/i, '').slice(0, 20);
-                html += `<option value="${i}">Seq ${i}: ${label}</option>`;
+                html += `<option value="${i}">Seq ${i}: ${escapeHtml(label)}</option>`;
             }
             sel.innerHTML = html;
         }
@@ -6219,22 +6239,22 @@
                 const liveUnitName = unitNameMap.get(q.unitId) || q.unitName || 'แปลงที่ถูกลบ';
                 const entryProjectId = getQueueEntryProjectId(q, r);
                 const projectName = projectNameMap.get(entryProjectId) || '-';
-                const seqName = (masterSequences[q.feedsSeq - 1] || `Sequence ${q.feedsSeq}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
-                const dateLabel = q.manualStartDate && q.manualEndDate ? `${q.manualStartDate} ถึง ${q.manualEndDate}` : (q.workQty ? `${q.workQty} หน่วย (คำนวณอัตโนมัติ)` : '-');
+                const seqName = (masterSequences[q.feedsSeq - 1] || `Sequence ${escapeHtml(q.feedsSeq)}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
+                const dateLabel = q.manualStartDate && q.manualEndDate ? `${escapeHtml(q.manualStartDate)} ถึง ${escapeHtml(q.manualEndDate)}` : (q.workQty ? `${escapeHtml(q.workQty)} หน่วย (คำนวณอัตโนมัติ)` : '-');
                 const isConflict = conflictEntryIds.has(q.id);
                 return `
                     <div class="flex items-center gap-2 ${isConflict ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'} border rounded-lg px-3 py-2 text-xs">
                         <span class="font-bold text-slate-400 w-5">${idx + 1}</span>
                         <div class="flex-1 min-w-0">
                             <div class="font-semibold text-slate-800 truncate">
-                                <span class="text-indigo-600">[${projectName}]</span> ${liveUnitName}${q.note ? ` <span class="font-normal text-slate-500">— ${q.note}</span>` : ''}
+                                <span class="text-indigo-600">[${escapeHtml(projectName)}]</span> ${escapeHtml(liveUnitName)}${q.note ? ` <span class="font-normal text-slate-500">— ${escapeHtml(q.note)}</span>` : ''}
                                 ${isConflict ? '<span class="ml-1 text-rose-600 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> ชนกัน</span>' : ''}
                             </div>
-                            <div class="text-[10px] text-slate-500 truncate">ป้อน Seq ${q.feedsSeq}: ${seqName} · ${dateLabel}</div>
+                            <div class="text-[10px] text-slate-500 truncate">ป้อน Seq ${escapeHtml(q.feedsSeq)}: ${escapeHtml(seqName)} · ${escapeHtml(dateLabel)}</div>
                         </div>
-                        <button onclick="moveQueueEntry('${resourceId}','${q.id}',-1)" title="เลื่อนขึ้น" class="text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-arrow-up"></i></button>
-                        <button onclick="moveQueueEntry('${resourceId}','${q.id}',1)" title="เลื่อนลง" class="text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-arrow-down"></i></button>
-                        <button onclick="removeQueueEntry('${resourceId}','${q.id}')" title="ลบ" class="text-rose-500 hover:text-rose-700 px-1"><i class="fa-solid fa-trash"></i></button>
+                        <button onclick="moveQueueEntry('${jsArg(resourceId)}','${jsArg(q.id)}',-1)" title="เลื่อนขึ้น" class="text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-arrow-up"></i></button>
+                        <button onclick="moveQueueEntry('${jsArg(resourceId)}','${jsArg(q.id)}',1)" title="เลื่อนลง" class="text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-arrow-down"></i></button>
+                        <button onclick="removeQueueEntry('${jsArg(resourceId)}','${jsArg(q.id)}')" title="ลบ" class="text-rose-500 hover:text-rose-700 px-1"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 `;
             }).join('');
@@ -6355,7 +6375,7 @@
             const criticalLookup = new Map();
             readiness.forEach(item => {
                 item.contributors.forEach(c => {
-                    criticalLookup.set(`${item.unitId}::${item.feedsSeq}::${c.resourceId}`, { critical: c.critical, floatDays: c.floatDays });
+                    criticalLookup.set(`${escapeHtml(item.unitId)}::${escapeHtml(item.feedsSeq)}::${escapeHtml(c.resourceId)}`, { critical: c.critical, floatDays: c.floatDays });
                 });
             });
 
@@ -6371,7 +6391,7 @@
                         start: entry.startDate.getTime(),
                         end: entry.finishDate.getTime(),
                         feedsSeq: entry.feedsSeq,
-                        criticalInfo: criticalLookup.get(`${entry.unitId}::${entry.feedsSeq}::${res.id}`) || { critical: true, floatDays: 0 }
+                        criticalInfo: criticalLookup.get(`${escapeHtml(entry.unitId)}::${escapeHtml(entry.feedsSeq)}::${escapeHtml(res.id)}`) || { critical: true, floatDays: 0 }
                     });
                 });
             });
@@ -6411,12 +6431,12 @@
             const weekLineHtml = weekLines.map(w => `<div class="absolute top-0 bottom-0 border-l border-dashed border-slate-200" style="left:${w.leftPct}%"></div>`).join('');
 
             const labelColHtml = rows.map(r => {
-                const seqName = (masterSequences[r.feedsSeq - 1] || `Sequence ${r.feedsSeq}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
+                const seqName = (masterSequences[r.feedsSeq - 1] || `Sequence ${escapeHtml(r.feedsSeq)}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
                 const activityLabel = r.note || seqName;
                 return `
-                    <div class="h-11 flex flex-col justify-center border-b border-r border-slate-100 px-1.5 py-0.5 overflow-hidden" title="${r.unitName} — ${activityLabel}">
-                        <div class="text-[10px] font-bold text-slate-800 truncate leading-tight">${r.unitName}</div>
-                        <div class="text-[9px] text-slate-500 truncate leading-tight">${activityLabel}</div>
+                    <div class="h-11 flex flex-col justify-center border-b border-r border-slate-100 px-1.5 py-0.5 overflow-hidden" title="${escapeHtml(r.unitName)} — ${escapeHtml(activityLabel)}">
+                        <div class="text-[10px] font-bold text-slate-800 truncate leading-tight">${escapeHtml(r.unitName)}</div>
+                        <div class="text-[9px] text-slate-500 truncate leading-tight">${escapeHtml(activityLabel)}</div>
                     </div>
                 `;
             }).join('');
@@ -6427,12 +6447,12 @@
                 const isCritical = r.criticalInfo.critical;
                 const floatDays = r.criticalInfo.floatDays;
                 const barClass = isCritical ? 'ring-2 ring-rose-600 shadow-sm' : 'opacity-50';
-                const seqName = (masterSequences[r.feedsSeq - 1] || `Sequence ${r.feedsSeq}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
+                const seqName = (masterSequences[r.feedsSeq - 1] || `Sequence ${escapeHtml(r.feedsSeq)}`).replace(/^Sequence\s*\d+[:\s]*/i, '');
                 const activityLabel = r.note || seqName;
                 const floatText = isCritical ? 'จุดวิกฤต (Float 0 วัน)' : `Float ${floatDays} วัน`;
                 return `
                     <div class="relative h-11 border-b border-slate-100">
-                        <div class="absolute top-[15px] h-[14px] rounded ${barClass}" style="left:${leftPct}%; width:${widthPct}%; background:${r.resourceColor}" title="${r.resourceName} — ${r.unitName} — ${activityLabel} — ป้อน Seq ${r.feedsSeq}: ${seqName} (${toISODateStr(new Date(r.start))} ถึง ${toISODateStr(new Date(r.end))}) — ${floatText}"></div>
+                        <div class="absolute top-[15px] h-[14px] rounded ${barClass}" style="left:${leftPct}%; width:${widthPct}%; background:${escapeHtml(r.resourceColor)}" title="${escapeHtml(r.resourceName)} — ${escapeHtml(r.unitName)} — ${escapeHtml(activityLabel)} — ป้อน Seq ${escapeHtml(r.feedsSeq)}: ${escapeHtml(seqName)} (${toISODateStr(new Date(r.start))} ถึง ${toISODateStr(new Date(r.end))}) — ${floatText}"></div>
                     </div>
                 `;
             }).join('');
@@ -6440,7 +6460,7 @@
             const legendHtml = resources.map((res, idx) => `
                 <div class="flex items-center gap-1 text-xs text-slate-600">
                     <span class="w-2.5 h-2.5 rounded-sm inline-block shrink-0" style="background:${GANTT_COLORS[idx % GANTT_COLORS.length]}"></span>
-                    <span>${res.name}</span>
+                    <span>${escapeHtml(res.name)}</span>
                 </div>
             `).join('') + `
                 <div class="flex items-center gap-1 text-xs text-slate-600">
@@ -6483,13 +6503,13 @@
                 const contributorsHtml = item.contributors
                     .slice()
                     .sort((a, b) => a.floatDays - b.floatDays)
-                    .map(c => `<div class="${c.critical ? 'font-bold text-rose-600' : 'text-slate-500'}">${c.resourceName}: ${toISODateStr(c.finishDate)} ${c.critical ? '(วิกฤต)' : `(Float ${c.floatDays} วัน)`}</div>`)
+                    .map(c => `<div class="${c.critical ? 'font-bold text-rose-600' : 'text-slate-500'}">${escapeHtml(c.resourceName)}: ${toISODateStr(c.finishDate)} ${c.critical ? '(วิกฤต)' : `(Float ${c.floatDays} วัน)`}</div>`)
                     .join('');
                 const seqLabel = item.seqName.replace(/^Sequence\s*\d+[:\s]*/i, '');
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-2 px-3 font-semibold text-slate-800">${item.unitName}</td>
-                        <td class="py-2 px-3 text-slate-600">Seq ${item.feedsSeq}: ${seqLabel}</td>
+                        <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(item.unitName)}</td>
+                        <td class="py-2 px-3 text-slate-600">Seq ${escapeHtml(item.feedsSeq)}: ${escapeHtml(seqLabel)}</td>
                         <td class="py-2 px-3 font-bold text-slate-800">${toISODateStr(item.readyDate)}</td>
                         <td class="py-2 px-3 text-[11px]">${contributorsHtml}</td>
                     </tr>
@@ -6597,7 +6617,7 @@
             if (targetType === 'UNIT_DELAY') {
                 for (const p of projectsData) {
                     const u = (p.units || []).find(x => x.id === targetId);
-                    if (u) return `แปลง ${u.name} (${p.name})`;
+                    if (u) return `แปลง ${escapeHtml(u.name)} (${escapeHtml(p.name)})`;
                 }
             } else if (targetType === 'PROCUREMENT') {
                 const m = procurementsData.find(x => x.id === targetId);
@@ -6621,7 +6641,7 @@
 
             if (!plan) {
                 if (!canEdit) return '<span class="text-[10px] text-slate-400">ยังไม่มีแผนแก้ไข</span>';
-                return `<button onclick="openAddActionPlanModal('${targetType}','${targetId}','${projectId}')" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-plus mr-1"></i>เพิ่มแผนแก้ไข</button>`;
+                return `<button onclick="openAddActionPlanModal('${jsArg(targetType)}','${jsArg(targetId)}','${jsArg(projectId)}')" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-plus mr-1"></i>เพิ่มแผนแก้ไข</button>`;
             }
 
             const meta = ACTION_PLAN_STATUS_META[plan.status] || ACTION_PLAN_STATUS_META.open;
@@ -6629,13 +6649,13 @@
             return `
                 <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] space-y-0.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-semibold text-slate-700 truncate">${planTextShort || '(ไม่ได้ระบุแผน)'}</span>
+                        <span class="font-semibold text-slate-700 truncate">${escapeHtml(planTextShort || '(ไม่ได้ระบุแผน)')}</span>
                         <span class="shrink-0 px-1.5 py-0.5 rounded-full font-bold ${meta.cls}">${meta.label}</span>
                     </div>
                     <div class="text-slate-400 flex items-center gap-2 flex-wrap">
-                        ${plan.responsible ? `<span><i class="fa-solid fa-user mr-0.5"></i>${plan.responsible}</span>` : ''}
-                        ${plan.targetDate ? `<span><i class="fa-solid fa-calendar mr-0.5"></i>${plan.targetDate}</span>` : ''}
-                        ${canEdit ? `<button onclick="openEditActionPlanModal('${plan.id}')" class="text-indigo-500 hover:text-indigo-700 font-semibold ml-auto">แก้ไข</button>` : ''}
+                        ${plan.responsible ? `<span><i class="fa-solid fa-user mr-0.5"></i>${escapeHtml(plan.responsible)}</span>` : ''}
+                        ${plan.targetDate ? `<span><i class="fa-solid fa-calendar mr-0.5"></i>${escapeHtml(plan.targetDate)}</span>` : ''}
+                        ${canEdit ? `<button onclick="openEditActionPlanModal('${jsArg(plan.id)}')" class="text-indigo-500 hover:text-indigo-700 font-semibold ml-auto">แก้ไข</button>` : ''}
                     </div>
                 </div>
             `;
@@ -6722,10 +6742,10 @@
                     <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-slate-800 text-xs">${u.unitName}</span>
+                                <span class="font-bold text-slate-800 text-xs">${escapeHtml(u.unitName)}</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeLabel}</span>
                             </div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${u.actualDone}/${u.totalSeq} Sequence เสร็จแล้ว${u.plannedSeqName ? ` · แผนควรถึง ${u.plannedSeqName}` : ''}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${u.actualDone}/${u.totalSeq} Sequence เสร็จแล้ว${u.plannedSeqName ? ` · แผนควรถึง ${escapeHtml(u.plannedSeqName)}` : ''}</div>
                         </div>
                         <div class="shrink-0 sm:w-56">${renderActionPlanWidget('UNIT_DELAY', u.unitId, u.projectId)}</div>
                     </div>
@@ -6745,7 +6765,7 @@
                 return `
                     <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
-                            <div class="font-bold text-slate-800 text-xs">${m.name}</div>
+                            <div class="font-bold text-slate-800 text-xs">${escapeHtml(m.name)}</div>
                             <div class="text-[11px] mt-0.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${reason}</span></div>
                         </div>
                         <div class="shrink-0 sm:w-56">${renderActionPlanWidget('PROCUREMENT', m.id, m.projectId)}</div>
@@ -6764,8 +6784,8 @@
             container.innerHTML = overdueSpecs.map(m => `
                 <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex-1 min-w-0">
-                        <div class="font-bold text-slate-800 text-xs">${m.name}</div>
-                        <div class="text-[11px] mt-0.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">เลยกำหนดสรุป (${m.dueDate})</span></div>
+                        <div class="font-bold text-slate-800 text-xs">${escapeHtml(m.name)}</div>
+                        <div class="text-[11px] mt-0.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">เลยกำหนดสรุป (${escapeHtml(m.dueDate)})</span></div>
                     </div>
                     <div class="shrink-0 sm:w-56">${renderActionPlanWidget('MATERIAL_SPEC', m.id, m.projectId)}</div>
                 </div>
@@ -6784,12 +6804,12 @@
             container.innerHTML = resourceConflicts.map(({ resource, a, b, aProj, bProj }) => `
                 <div class="border border-rose-200 bg-rose-50 rounded-xl p-3">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 text-xs">${resource.name}</span>
+                        <span class="font-bold text-slate-800 text-xs">${escapeHtml(resource.name)}</span>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">ช่วงเวลาชนกัน</span>
                     </div>
                     <div class="text-[11px] text-slate-600 mt-1 space-y-0.5">
-                        <div>· <span class="text-indigo-600">[${projectNameMap.get(aProj) || '-'}]</span> ${a.unitName || ''} Seq ${a.feedsSeq} — ${fmt(a.startDate)} ถึง ${fmt(a.finishDate)}</div>
-                        <div>· <span class="text-indigo-600">[${projectNameMap.get(bProj) || '-'}]</span> ${b.unitName || ''} Seq ${b.feedsSeq} — ${fmt(b.startDate)} ถึง ${fmt(b.finishDate)}</div>
+                        <div>· <span class="text-indigo-600">[${escapeHtml(projectNameMap.get(aProj) || '-')}]</span> ${escapeHtml(a.unitName || '')} Seq ${escapeHtml(a.feedsSeq)} — ${fmt(a.startDate)} ถึง ${fmt(a.finishDate)}</div>
+                        <div>· <span class="text-indigo-600">[${escapeHtml(projectNameMap.get(bProj) || '-')}]</span> ${escapeHtml(b.unitName || '')} Seq ${escapeHtml(b.feedsSeq)} — ${fmt(b.startDate)} ถึง ${fmt(b.finishDate)}</div>
                     </div>
                 </div>
             `).join('');
@@ -6907,7 +6927,7 @@
             if (!projFilterEl || !container) return;
 
             const currentProjVal = projFilterEl.value || 'ALL';
-            const projOptions = '<option value="ALL">ทุกโครงการ</option>' + projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const projOptions = '<option value="ALL">ทุกโครงการ</option>' + projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             if (projFilterEl.innerHTML !== projOptions) {
                 projFilterEl.innerHTML = projOptions;
                 projFilterEl.value = (currentProjVal === 'ALL' || projectsData.some(p => p.id === currentProjVal)) ? currentProjVal : 'ALL';
@@ -6963,18 +6983,18 @@
                     <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-slate-800 text-sm">${targetLabel}</span>
-                                <span class="text-[10px] text-slate-400">(${projName})</span>
+                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(targetLabel)}</span>
+                                <span class="text-[10px] text-slate-400">(${escapeHtml(projName)})</span>
                                 <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.cls}">${meta.label}</span>
                                 ${isAuto ? '<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700"><i class="fa-solid fa-robot mr-0.5"></i>อัตโนมัติ</span>' : ''}
                             </div>
-                            <div class="text-xs text-slate-600">${plan.planText || '(ไม่ได้ระบุแผน)'}</div>
+                            <div class="text-xs text-slate-600">${escapeHtml(plan.planText || '(ไม่ได้ระบุแผน)')}</div>
                             <div class="text-[11px] text-slate-400 flex items-center gap-3 flex-wrap">
-                                ${plan.responsible ? `<span><i class="fa-solid fa-user mr-1"></i>${plan.responsible}</span>` : '<span class="text-amber-500"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ยังไม่มีผู้รับผิดชอบ</span>'}
-                                ${plan.targetDate ? `<span><i class="fa-solid fa-calendar mr-1"></i>เป้าหมาย ${plan.targetDate}</span>` : ''}
+                                ${plan.responsible ? `<span><i class="fa-solid fa-user mr-1"></i>${escapeHtml(plan.responsible)}</span>` : '<span class="text-amber-500"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ยังไม่มีผู้รับผิดชอบ</span>'}
+                                ${plan.targetDate ? `<span><i class="fa-solid fa-calendar mr-1"></i>เป้าหมาย ${escapeHtml(plan.targetDate)}</span>` : ''}
                             </div>
                         </div>
-                        ${canEdit ? `<button onclick="openEditActionPlanModal('${plan.id}')" class="shrink-0 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-3 py-1.5 rounded-lg text-xs font-semibold">แก้ไข</button>` : ''}
+                        ${canEdit ? `<button onclick="openEditActionPlanModal('${jsArg(plan.id)}')" class="shrink-0 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-3 py-1.5 rounded-lg text-xs font-semibold">แก้ไข</button>` : ''}
                     </div>
                 `;
             }).join('');
@@ -6985,7 +7005,7 @@
             if (!filterEl) return;
 
             const currentVal = filterEl.value || 'ALL';
-            const options = '<option value="ALL">-- ทุกโครงการ --</option>' + projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const options = '<option value="ALL">-- ทุกโครงการ --</option>' + projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             if (filterEl.innerHTML !== options) {
                 filterEl.innerHTML = options;
                 filterEl.value = projectsData.some(p => p.id === currentVal) ? currentVal : 'ALL';
@@ -7004,7 +7024,7 @@
             const plannedEvents = getPlannedSeqEvents(filterProjId);
             const actualEvents = getActualSeqEvents(filterProjId);
             const inRange = (dateStr, start, end) => dateStr && dateStr >= toISODateStr(start) && dateStr <= toISODateStr(end);
-            const resolvedKeySet = new Set(actualEvents.map(e => `${e.unitId}|${e.seqIndex}`));
+            const resolvedKeySet = new Set(actualEvents.map(e => `${escapeHtml(e.unitId)}|${escapeHtml(e.seqIndex)}`));
 
             // ---------- 1) ผังโครงการปักหมุด (อ่านอย่างเดียว, ย่อขนาด) ----------
             const planViewProjId = filterProjId !== 'ALL' ? filterProjId : (projectsData[0]?.id || null);
@@ -7055,13 +7075,13 @@
                             const unitPct = u.totalSeq > 0 ? Math.round((u.actualDone / u.totalSeq) * 100) : 0;
                             const c = getUnitStatusColor(unitPct, u.actualDone, u.plannedDueCount, u.endDate);
                             const planText = u.plannedIdx > 0
-                                ? `แผนอยู่ Sequence ${u.plannedIdx} (${(u.plannedSeqName || '').replace(/^Sequence\s*\d+[:\s]*/i, '')})`
+                                ? `แผนอยู่ Sequence ${u.plannedIdx} (${escapeHtml((u.plannedSeqName || '').replace(/^Sequence\s*\d+[:\s]*/i, ''))})`
                                 : (u.totalSeq > 0 ? 'ยังไม่ถึงกำหนดเริ่มตามแผน' : '-');
                             return `
                                 <div class="flex items-center justify-between gap-2 ${c.bg} border ${c.border} rounded-lg px-3 py-2 text-[11px]">
                                     <div class="flex-1 min-w-0">
-                                        <div class="font-bold text-slate-800">${u.projectName} — ${u.unitName} <span class="${c.text} font-semibold">(${c.label})</span></div>
-                                        <div class="text-slate-500">${planText}</div>
+                                        <div class="font-bold text-slate-800">${escapeHtml(u.projectName)} — ${escapeHtml(u.unitName)} <span class="${c.text} font-semibold">(${c.label})</span></div>
+                                        <div class="text-slate-500">${escapeHtml(planText)}</div>
                                     </div>
                                     <div class="text-right shrink-0">
                                         <div class="font-extrabold ${c.text}">${u.actualDone}/${u.totalSeq}</div>
@@ -7077,7 +7097,7 @@
             // การ์ดสไตล์เดียวกับภาพรวม สำหรับสัปดาห์นี้/สัปดาห์หน้า — แทนที่ ACT ด้วย "ยังไม่เสร็จ/เสร็จแล้ว"
             function buildWeekCard(weekPlanned) {
                 const total = weekPlanned.length;
-                const unresolved = weekPlanned.filter(e => !resolvedKeySet.has(`${e.unitId}|${e.seqIndex}`));
+                const unresolved = weekPlanned.filter(e => !resolvedKeySet.has(`${escapeHtml(e.unitId)}|${escapeHtml(e.seqIndex)}`));
                 const resolvedCount = total - unresolved.length;
                 const pct = total > 0 ? Math.round((resolvedCount / total) * 100) : 0;
                 const pctColor = pct >= 100 ? 'text-emerald-600' : (pct >= 50 ? 'text-amber-600' : 'text-rose-600');
@@ -7111,8 +7131,8 @@
                             return `
                                 <div class="flex items-center justify-between gap-2 ${c.bg} border ${c.border} rounded-lg px-3 py-2 text-[11px]">
                                     <div class="flex-1 min-w-0">
-                                        <span class="font-bold text-slate-800">${e.projectName} — ${e.unitName}</span>
-                                        <span class="text-slate-500 ml-1">Sequence ${e.seqIndex}: ${(e.seqName || '').replace(/^Sequence\s*\d+[:\s]*/i, '')}</span>
+                                        <span class="font-bold text-slate-800">${escapeHtml(e.projectName)} — ${escapeHtml(e.unitName)}</span>
+                                        <span class="text-slate-500 ml-1">Sequence ${escapeHtml(e.seqIndex)}: ${escapeHtml((e.seqName || '').replace(/^Sequence\s*\d+[:\s]*/i, ''))}</span>
                                     </div>
                                     <div class="text-right shrink-0">
                                         <div class="font-extrabold ${c.text}">ทำได้จริง ${info.actualDone}/${info.totalSeq}</div>
@@ -7149,7 +7169,7 @@
                         }
                         const hasLaterRecord = sequenceRecords.some(r => r.projectId === p.id && r.unitId === u.id && r.seqIndex > lastApprovedIdx + 1);
                         if (hasLaterRecord) {
-                            outOfOrderIssues.push(`${p.name} — ${u.name} (มีการบันทึกข้าม Sequence ${lastApprovedIdx + 1})`);
+                            outOfOrderIssues.push(`${escapeHtml(p.name)} — ${escapeHtml(u.name)} (มีการบันทึกข้าม Sequence ${lastApprovedIdx + 1})`);
                         }
                     });
                 });
@@ -7203,7 +7223,7 @@
                         return `
                             <div class="flex items-center justify-between gap-2 ${c.bg} border ${c.border} rounded-lg px-3 py-2 text-[11px]">
                                 <div class="flex-1 min-w-0">
-                                    <div class="font-bold text-slate-800">${um.projectName} — ${um.unitName} <span class="${c.text} font-semibold">(${c.label})</span></div>
+                                    <div class="font-bold text-slate-800">${escapeHtml(um.projectName)} — ${escapeHtml(um.unitName)} <span class="${c.text} font-semibold">(${c.label})</span></div>
                                     <div class="text-slate-500">แผนเดือนนี้: ${plannedSeqText}</div>
                                     <div class="text-emerald-600 font-semibold">ทำได้จริงแล้ว: ${doneThisMonthText}</div>
                                 </div>
@@ -7223,7 +7243,7 @@
                     return `
                         <div class="flex items-center justify-between gap-2 ${c.bg} border ${c.border} rounded-lg px-3 py-2 text-[11px]">
                             <div class="flex-1 min-w-0">
-                                <div class="font-bold text-slate-800">${um.projectName} — ${um.unitName} <span class="${c.text} font-semibold">(${c.label})</span></div>
+                                <div class="font-bold text-slate-800">${escapeHtml(um.projectName)} — ${escapeHtml(um.unitName)} <span class="${c.text} font-semibold">(${c.label})</span></div>
                                 <div class="text-slate-500">แผนเดือนหน้า: ${plannedSeqText}</div>
                             </div>
                             <div class="text-right shrink-0">
@@ -7298,8 +7318,8 @@
 
             masterSequences.forEach((seqName, index) => {
                 const seqVal = (index + 1).toString();
-                recOptionsHtml += `<option value="${seqVal}">${seqName}</option>`;
-                subtaskOptionsHtml += `<option value="${seqVal}">Sequence ${seqVal}: ${seqName}</option>`;
+                recOptionsHtml += `<option value="${escapeHtml(seqVal)}">${escapeHtml(seqName)}</option>`;
+                subtaskOptionsHtml += `<option value="${escapeHtml(seqVal)}">Sequence ${escapeHtml(seqVal)}: ${escapeHtml(seqName)}</option>`;
             });
 
             if (recSeqSelect) recSeqSelect.innerHTML = recOptionsHtml;
@@ -7319,7 +7339,7 @@
 
             if (!projectsData || projectsData.length === 0) return;
 
-            const projectOptions = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const projectOptions = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             const filterOptions = '<option value="ALL">-- ทุกโครงการ --</option>' + projectOptions;
 
             // คงค่าที่เลือกไว้เดิม ไม่ให้ dropdown เด้งกลับตัวเลือกแรกทุกครั้งที่ refresh (เช่น ตอนติ๊กเช็คในตารางสั่งซื้อ)
@@ -7344,7 +7364,7 @@
             setOptionsKeepValue(materialsProjSelect, projectOptions);
             if (siteplanSelect) {
                 const sortedForSiteplan = [...projectsData].sort((a, b) => a.id.localeCompare(b.id));
-                setOptionsKeepValue(siteplanSelect, sortedForSiteplan.map(p => `<option value="${p.id}">${p.name}</option>`).join(''));
+                setOptionsKeepValue(siteplanSelect, sortedForSiteplan.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join(''));
             }
 
             onRecordProjectChange();
@@ -7376,8 +7396,8 @@
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-900 text-white p-4 rounded-2xl gap-3">
                         <div>
                             <div class="text-[10px] text-blue-400 font-bold uppercase tracking-wider">PROJECT MASTER PLAN SUMMARY</div>
-                            <h4 class="text-lg font-bold">${project.name}</h4>
-                            <p class="text-xs text-slate-300">ทำเล: ${project.location || 'ไม่ระบุ'} • รหัส: ${project.id}</p>
+                            <h4 class="text-lg font-bold">${escapeHtml(project.name)}</h4>
+                            <p class="text-xs text-slate-300">ทำเล: ${escapeHtml(project.location || 'ไม่ระบุ')} • รหัส: ${escapeHtml(project.id)}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2">
@@ -7385,11 +7405,11 @@
                                 <span>สร้างเสร็จแล้ว ${metrics.completedUnits} / ${metrics.totalUnits} หลัง (${metrics.totalUnits > 0 ? Math.round((metrics.completedUnits/metrics.totalUnits)*100) : 0}%)</span>
                             </div>
                             ${currentUser && currentUser.role === 'ADMIN' ? `
-                            <button onclick="togglePinEditMode('${project.id}')" class="${isEditingPinPositionMode ? 'bg-amber-500 text-white font-bold' : 'bg-slate-800 text-slate-200'} text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1 border border-slate-700">
+                            <button onclick="togglePinEditMode('${jsArg(project.id)}')" class="${isEditingPinPositionMode ? 'bg-amber-500 text-white font-bold' : 'bg-slate-800 text-slate-200'} text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1 border border-slate-700">
                                 <i class="fa-solid fa-location-dot text-xs"></i>
                                 <span>${isEditingPinPositionMode ? 'ยกเลิกปักหมุด' : 'กำหนดจุดแปลงบนผัง'}</span>
                             </button>
-                            <button onclick="openEditProjectModal('${project.id}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1 border border-slate-700">
+                            <button onclick="openEditProjectModal('${jsArg(project.id)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1 border border-slate-700">
                                 <i class="fa-solid fa-image text-xs"></i>
                                 <span>อัปโหลดรูปผังใหม่</span>
                             </button>
@@ -7406,14 +7426,14 @@
                         <div class="flex items-center space-x-2 shrink-0">
                             <label class="font-bold text-slate-700">เลือกแปลง:</label>
                             <select id="pin-target-unit-select" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold text-blue-700 outline-none">
-                                ${project.units ? project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('') : ''}
+                                ${project.units ? project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('') : ''}
                             </select>
                         </div>
                     </div>
                     ` : ''}
 
-                    <div id="siteplan-image-frame" onclick="handleSitePlanImageClick(event, '${project.id}')" class="relative w-full h-[460px] rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 shadow-lg select-none ${isEditingPinPositionMode ? 'cursor-crosshair ring-4 ring-amber-400' : 'cursor-default'}">
-                        <img id="siteplan-main-image" src="${planSrc}" onload="repositionSitePlanPins()" class="w-full h-full object-fill opacity-90">
+                    <div id="siteplan-image-frame" onclick="handleSitePlanImageClick(event, '${jsArg(project.id)}')" class="relative w-full h-[460px] rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 shadow-lg select-none ${isEditingPinPositionMode ? 'cursor-crosshair ring-4 ring-amber-400' : 'cursor-default'}">
+                        <img id="siteplan-main-image" src="${escapeHtml(planSrc)}" onload="repositionSitePlanPins()" class="w-full h-full object-fill opacity-90">
 
                         ${project.units ? project.units.map(u => {
                             const uProg = calculateUnitProgress(project.id, u.id);
@@ -7441,10 +7461,10 @@
                             if (!hasPin && !isEditingPinPositionMode) return '';
 
                             return `
-                                <div class="absolute pin-marker z-20 cursor-pointer" data-pin-x="${x}" data-pin-y="${y}" style="left: ${x}%; top: ${y}%;" title="${u.name} (${statusLabel})" onclick="event.stopPropagation(); filterAndHighlightUnit('${project.id}', '${u.id}')">
+                                <div class="absolute pin-marker z-20 cursor-pointer" data-pin-x="${escapeHtml(x)}" data-pin-y="${escapeHtml(y)}" style="left: ${escapeHtml(x)}%; top: ${escapeHtml(y)}%;" title="${escapeHtml(u.name)} (${statusLabel})" onclick="event.stopPropagation(); filterAndHighlightUnit('${jsArg(project.id)}', '${jsArg(u.id)}')">
                                     <div class="${pinColor} border-2 rounded-full px-1 py-0.5 sm:px-2 sm:py-0.5 text-[6px] sm:text-[9px] font-extrabold flex items-center gap-0.5 sm:space-x-1 shadow-md whitespace-nowrap">
                                         <i class="fa-solid fa-house text-[5px] sm:text-[8px]"></i>
-                                        <span>${u.name}</span>
+                                        <span>${escapeHtml(u.name)}</span>
                                         <span class="hidden sm:inline-block bg-black/30 rounded-full px-1 py-0.2 text-[8px]">${uProg}%</span>
                                     </div>
                                 </div>
@@ -7545,7 +7565,7 @@
             const prevUnitValue = unitSelect.value;
             const project = projectsData.find(p => p.id === projId);
             if (project && project.units && project.units.length > 0) {
-                unitSelect.innerHTML = project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+                unitSelect.innerHTML = project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('');
                 if (prevUnitValue && project.units.some(u => u.id === prevUnitValue)) {
                     unitSelect.value = prevUnitValue;
                 }
@@ -7565,7 +7585,7 @@
             const list = masterSubTasks[seqIndex] || [];
             let optionsHtml = '<option value="">ภาพรวม Sequence (ไม่ระบุงานย่อย)</option>';
             list.forEach(item => {
-                optionsHtml += `<option value="${item}">${item}</option>`;
+                optionsHtml += `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`;
             });
             optionsHtml += '<option value="CUSTOM">+ ระบุงานย่อยเอง (กำหนดเอง)...</option>';
 
@@ -7599,7 +7619,7 @@
             const prevUnitValue = unitSelect.value;
             const project = projectsData.find(p => p.id === projId);
             if (project && project.units && project.units.length > 0) {
-                unitSelect.innerHTML = project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+                unitSelect.innerHTML = project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('');
                 if (prevUnitValue && project.units.some(u => u.id === prevUnitValue)) {
                     unitSelect.value = prevUnitValue;
                 }
@@ -7652,7 +7672,7 @@
 
             const project = projectsData.find(p => p.id === projId);
             const options = '<option value="ALL">-- ทุกแปลง --</option>' +
-                (project && project.units ? project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('') : '');
+                (project && project.units ? project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('') : '');
 
             // คงค่า Block ที่เลือกไว้เดิม ถ้ายังใช้ได้กับโครงการปัจจุบัน ไม่ให้เด้งกลับ "ทุกแปลง" ทุกครั้งที่ refresh
             if (unitSelect.innerHTML !== options) {
@@ -7672,7 +7692,7 @@
 
             const project = projectsData.find(p => p.id === projId);
             if (project && project.units && project.units.length > 0) {
-                unitSelect.innerHTML = project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+                unitSelect.innerHTML = project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('');
             } else {
                 unitSelect.innerHTML = '<option value="">-- ยังไม่มีแปลงบ้าน --</option>';
             }
@@ -7699,7 +7719,7 @@
                 const project = projectsData.find(p => p.id === projId);
                 if (project && project.units && project.units.length > 0) {
                     unitSelect.innerHTML = '<option value="ALL">-- ทุกแปลงบ้าน --</option>' + 
-                        project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+                        project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('');
                 } else {
                     unitSelect.innerHTML = '<option value="ALL">-- ไม่พบแปลงบ้าน --</option>';
                 }
@@ -7745,10 +7765,10 @@
 
                 html += `
                     <div class="border rounded-2xl p-3.5 space-y-2.5 transition hover:shadow-sm ${headerBg}">
-                        <div class="flex items-center justify-between cursor-pointer" onclick="selectSequenceFromRoadmap('${seqIndex}')">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="selectSequenceFromRoadmap('${jsArg(seqIndex)}')">
                             <div class="flex items-center space-x-2">
                                 <span class="w-6 h-6 bg-slate-800 text-white rounded-lg flex items-center justify-center font-bold text-[10px]">${seqIndex}</span>
-                                <h4 class="font-bold text-slate-800 text-xs hover:text-blue-600 transition">${seqTitle}</h4>
+                                <h4 class="font-bold text-slate-800 text-xs hover:text-blue-600 transition">${escapeHtml(seqTitle)}</h4>
                             </div>
                             <div class="flex items-center space-x-2">
                                 ${statusBadge}
@@ -7768,10 +7788,10 @@
                         else if (isPending) icon = '<i class="fa-solid fa-hourglass-half text-amber-500"></i>';
 
                         html += `
-                            <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-white/80 px-2 rounded-lg cursor-pointer" onclick="selectSubtaskFromRoadmap('${seqIndex}', '${subItem}')">
+                            <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-white/80 px-2 rounded-lg cursor-pointer" onclick="selectSubtaskFromRoadmap('${jsArg(seqIndex)}', '${jsArg(subItem)}')">
                                 <div class="flex items-center space-x-2 text-slate-700">
                                     ${icon}
-                                    <span class="${isDone ? 'line-through text-slate-400' : 'font-medium'}">${subItem}</span>
+                                    <span class="${isDone ? 'line-through text-slate-400' : 'font-medium'}">${escapeHtml(subItem)}</span>
                                 </div>
                                 <span class="text-[9px] text-blue-600 font-semibold hover:underline">เลือกงานนี้</span>
                             </div>
@@ -7850,8 +7870,8 @@
                 if (!prevSeqRecorded) {
                     const prevSeqTitle = masterSequences[prevSeqIndex - 1] || `Sequence ${prevSeqIndex}`;
                     const msg = requiresApproval
-                        ? `ไม่สามารถบันทึก Sequence ${seqVal} ได้! Sequence ${prevSeqIndex} (${prevSeqTitle}) เป็นจุดตรวจสำคัญ ต้องรอ PM กดอนุมัติก่อนจึงจะบันทึกต่อได้`
-                        : `ไม่สามารถบันทึก Sequence ${seqVal} ได้! เนื่องจากยังไม่ได้บันทึกงาน Sequence ${prevSeqIndex} (${prevSeqTitle}) ว่าเสร็จเรียบร้อยแล้ว`;
+                        ? `ไม่สามารถบันทึก Sequence ${escapeHtml(seqVal)} ได้! Sequence ${prevSeqIndex} (${escapeHtml(prevSeqTitle)}) เป็นจุดตรวจสำคัญ ต้องรอ PM กดอนุมัติก่อนจึงจะบันทึกต่อได้`
+                        : `ไม่สามารถบันทึก Sequence ${escapeHtml(seqVal)} ได้! เนื่องจากยังไม่ได้บันทึกงาน Sequence ${prevSeqIndex} (${escapeHtml(prevSeqTitle)}) ว่าเสร็จเรียบร้อยแล้ว`;
                     showNotification(msg, 'rose');
                     return;
                 }
@@ -7864,7 +7884,7 @@
                 subTaskVal = subtaskSelect.value;
             }
 
-            const seqName = masterSequences[seqVal - 1] || `Sequence ${seqVal}`;
+            const seqName = masterSequences[seqVal - 1] || `Sequence ${escapeHtml(seqVal)}`;
             const todayStr = new Date().toISOString().split('T')[0];
 
             const isPM = currentUser && currentUser.role === 'ADMIN';
@@ -7959,39 +7979,39 @@
                         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-slate-100 pb-3">
                             <div>
                                 <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1 inline-block">รอ PM อนุมัติ</span>
-                                <h4 class="font-bold text-slate-800 text-sm">${r.seqName} ${r.subTask ? `(${r.subTask})` : ''}</h4>
-                                <p class="text-xs text-slate-500">โครงการ: <b class="text-slate-700">${project ? project.name : '-'}</b> | แปลงบ้าน: <b class="text-blue-600">${unit ? unit.name : '-'}</b></p>
+                                <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(r.seqName)} ${r.subTask ? `(${escapeHtml(r.subTask)})` : ''}</h4>
+                                <p class="text-xs text-slate-500">โครงการ: <b class="text-slate-700">${escapeHtml(project ? project.name : '-')}</b> | แปลงบ้าน: <b class="text-blue-600">${escapeHtml(unit ? unit.name : '-')}</b></p>
                             </div>
                             <div class="text-right text-xs text-slate-500">
-                                <div>ผู้บันทึก: <b class="text-slate-800">${r.recordedBy || '-'}</b></div>
-                                <div>วันที่ส่ง: <b class="text-slate-800">${r.recordDate}</b></div>
+                                <div>ผู้บันทึก: <b class="text-slate-800">${escapeHtml(r.recordedBy || '-')}</b></div>
+                                <div>วันที่ส่ง: <b class="text-slate-800">${escapeHtml(r.recordDate)}</b></div>
                             </div>
                         </div>
 
-                        ${r.remark ? `<div class="bg-slate-50 p-2.5 rounded-xl text-xs text-slate-600 font-medium">💬 หมายเหตุ: ${r.remark}</div>` : ''}
+                        ${r.remark ? `<div class="bg-slate-50 p-2.5 rounded-xl text-xs text-slate-600 font-medium">💬 หมายเหตุ: ${escapeHtml(r.remark)}</div>` : ''}
 
                         ${photos.length > 0 ? `
                             <div class="space-y-1">
                                 <span class="text-[11px] font-semibold text-slate-600">หลักฐานรูปถ่ายหน้างาน (${photos.length} รูป):</span>
                                 <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                                    ${photos.map(pUrl => `<img src="${thumbUrlFor(pUrl)}" data-full="${pUrl}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="openPhotoViewModal('${pUrl}', '${r.seqName}')" class="w-full h-24 object-cover rounded-xl cursor-pointer hover:opacity-90 border border-slate-200">`).join('')}
+                                    ${photos.map(pUrl => `<img src="${escapeHtml(thumbUrlFor(pUrl))}" data-full="${escapeHtml(pUrl)}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="openPhotoViewModal('${jsArg(pUrl)}', '${jsArg(r.seqName)}')" class="w-full h-24 object-cover rounded-xl cursor-pointer hover:opacity-90 border border-slate-200">`).join('')}
                                 </div>
                             </div>
                         ` : ''}
 
                         <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                             ${isAdminUser ? `
-                                <button onclick="rejectPendingRecord('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
+                                <button onclick="rejectPendingRecord('${jsArg(r.id)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
                                     <i class="fa-solid fa-xmark mr-1"></i> ปฏิเสธ
                                 </button>
-                                <button onclick="approvePendingRecord('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition">
+                                <button onclick="approvePendingRecord('${jsArg(r.id)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition">
                                     <i class="fa-solid fa-check mr-1"></i> อนุมัติงานแล้วเสร็จ
                                 </button>
                             ` : `
-                                <button onclick="cancelOwnPendingRecord('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
+                                <button onclick="cancelOwnPendingRecord('${jsArg(r.id)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
                                     <i class="fa-solid fa-trash mr-1"></i> ยกเลิกรายการ
                                 </button>
-                                <button onclick="openEditPendingRecordModal('${r.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
+                                <button onclick="openEditPendingRecordModal('${jsArg(r.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-4 py-2 rounded-xl transition">
                                     <i class="fa-solid fa-pen mr-1"></i> แก้ไข
                                 </button>
                             `}
@@ -8078,8 +8098,8 @@
             }
             container.innerHTML = _editPendingPhotos.map((url, idx) => `
                 <div class="relative">
-                    <img src="${thumbUrlFor(url)}" data-full="${url}" onerror="thumbFallback(this)" loading="lazy" decoding="async" class="w-full h-16 object-cover rounded-lg border border-slate-200">
-                    <button type="button" onclick="removeEditPendingPhoto(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow">×</button>
+                    <img src="${escapeHtml(thumbUrlFor(url))}" data-full="${escapeHtml(url)}" onerror="thumbFallback(this)" loading="lazy" decoding="async" class="w-full h-16 object-cover rounded-lg border border-slate-200">
+                    <button type="button" onclick="removeEditPendingPhoto(${jsArg(idx)})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow">×</button>
                 </div>
             `).join('');
         }
@@ -8172,23 +8192,23 @@
                             <div>
                                 <div class="flex items-center space-x-2">
                                     <span class="w-2.5 h-2.5 bg-blue-600 rounded-full"></span>
-                                    <h4 class="font-bold text-slate-800 text-sm">${p.name}</h4>
+                                    <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</h4>
                                 </div>
-                                <p class="text-[11px] text-slate-400 mt-0.5">จำนวน ${p.units.length} แปลงบ้าน • รหัสโครงการ ${p.id}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">จำนวน ${p.units.length} แปลงบ้าน • รหัสโครงการ ${escapeHtml(p.id)}</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span class="text-[10px] text-slate-400 mr-1">เลื่อนดูตาราง</span>
-                                <button type="button" onclick="scrollHistoryTable('${p.id}', -400)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                                <button type="button" onclick="scrollHistoryTable('${p.id}', 400)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                                <button type="button" onclick="scrollHistoryTable('${jsArg(p.id)}', -400)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                                <button type="button" onclick="scrollHistoryTable('${jsArg(p.id)}', 400)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
                             </div>
                         </div>
 
                         <!-- Top Scrollbar Sync Container -->
-                        <div id="top-scroll-container-${p.id}" class="overflow-x-auto custom-scrollbar mb-2" onscroll="syncScroll('top', '${p.id}')">
-                            <div id="top-scroll-dummy-${p.id}" style="width: 1800px; height: 1px;"></div>
+                        <div id="top-scroll-container-${escapeHtml(p.id)}" class="overflow-x-auto custom-scrollbar mb-2" onscroll="syncScroll('top', '${escapeHtml(p.id)}')">
+                            <div id="top-scroll-dummy-${escapeHtml(p.id)}" style="width: 1800px; height: 1px;"></div>
                         </div>
 
-                        <div id="main-table-container-${p.id}" class="overflow-x-auto custom-scrollbar" onscroll="syncScroll('main', '${p.id}')" onwheel="handleHorizontalWheelScroll(event, '${p.id}')">
+                        <div id="main-table-container-${escapeHtml(p.id)}" class="overflow-x-auto custom-scrollbar" onscroll="syncScroll('main', '${escapeHtml(p.id)}')" onwheel="handleHorizontalWheelScroll(event, '${escapeHtml(p.id)}')">
                             <table class="w-full text-left border-collapse min-w-[1800px]">
                                 <thead>
                                     <tr class="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 uppercase">
@@ -8202,7 +8222,7 @@
                     html += `
                         <th class="py-3 px-3 text-center min-w-[170px] border-l border-slate-100 bg-slate-50">
                             <div class="text-blue-600 font-extrabold text-xs tracking-wider">SEQUENCE ${i}</div>
-                            <div class="text-[10px] text-slate-700 font-medium leading-tight mt-1 whitespace-normal break-words max-w-[160px] mx-auto" title="${cleanSeqTitle}">${cleanSeqTitle}</div>
+                            <div class="text-[10px] text-slate-700 font-medium leading-tight mt-1 whitespace-normal break-words max-w-[160px] mx-auto" title="${escapeHtml(cleanSeqTitle)}">${escapeHtml(cleanSeqTitle)}</div>
                         </th>
                     `;
                 }
@@ -8217,8 +8237,8 @@
                     html += `
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="py-3 px-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
-                                <div class="text-slate-800 font-bold">${u.name}</div>
-                                <div class="text-[10px] text-slate-400 font-normal">${u.startDate || '-'} ถึง ${u.endDate || '-'}</div>
+                                <div class="text-slate-800 font-bold">${escapeHtml(u.name)}</div>
+                                <div class="text-[10px] text-slate-400 font-normal">${escapeHtml(u.startDate || '-')} ถึง ${escapeHtml(u.endDate || '-')}</div>
                             </td>
                     `;
 
@@ -8241,9 +8261,9 @@
                             html += `
                                 <td class="py-2.5 px-2 text-center border-l border-slate-100 whitespace-nowrap">
                                     <div class="inline-block px-2 py-1 rounded-xl text-[10px] border ${badgeBg} shadow-2xs space-y-0.5 text-left">
-                                        <div class="font-bold flex items-center">${statusIcon} ${lastRec.recordDate}</div>
-                                        <div class="text-[9px] text-slate-600 truncate max-w-[110px]" title="ผู้บันทึก: ${lastRec.recordedBy || 'ไม่ระบุ'}">
-                                            👤 ${lastRec.recordedBy || 'ไม่ระบุ'}
+                                        <div class="font-bold flex items-center">${statusIcon} ${escapeHtml(lastRec.recordDate)}</div>
+                                        <div class="text-[9px] text-slate-600 truncate max-w-[110px]" title="ผู้บันทึก: ${escapeHtml(lastRec.recordedBy || 'ไม่ระบุ')}">
+                                            👤 ${escapeHtml(lastRec.recordedBy || 'ไม่ระบุ')}
                                         </div>
                                     </div>
                                 </td>
@@ -8314,7 +8334,7 @@
                         <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
                             <div class="flex items-center space-x-2">
                                 <span class="w-3 h-3 bg-blue-600 rounded-full"></span>
-                                <h4 class="font-bold text-slate-800 text-sm">${p.name}</h4>
+                                <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</h4>
                             </div>
                             <span class="bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">${projRecords.length} รายการบันทึก</span>
                         </div>
@@ -8331,7 +8351,7 @@
                                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                                     <div class="flex items-center space-x-2">
                                         <i class="fa-solid fa-house text-amber-500 text-xs"></i>
-                                        <span class="font-bold text-xs text-slate-800">${u.name}</span>
+                                        <span class="font-bold text-xs text-slate-800">${escapeHtml(u.name)}</span>
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -8340,14 +8360,14 @@
                         unitRecords.forEach(r => {
                             const photos = r.photos || (r.photo ? [r.photo] : []);
                             photos.forEach(pUrl => {
-                                const subTaskText = r.subTask ? ` [${r.subTask}]` : '';
+                                const subTaskText = r.subTask ? ` [${escapeHtml(r.subTask)}]` : '';
                                 html += `
                                     <div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden group hover:shadow-md transition">
-                                        <img src="${thumbUrlFor(pUrl)}" data-full="${pUrl}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="openPhotoViewModal('${pUrl}', 'Seq ${r.seqIndex}${subTaskText}: ${r.seqName}')" class="w-full h-28 object-cover cursor-pointer group-hover:scale-105 transition duration-300">
+                                        <img src="${escapeHtml(thumbUrlFor(pUrl))}" data-full="${escapeHtml(pUrl)}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="openPhotoViewModal('${jsArg(pUrl)}', 'Seq ${jsArg(r.seqIndex)}${jsArg(subTaskText)}: ${jsArg(r.seqName)}')" class="w-full h-28 object-cover cursor-pointer group-hover:scale-105 transition duration-300">
                                         <div class="p-2 space-y-0.5">
-                                            <div class="font-bold text-[11px] text-blue-600 truncate">Seq ${r.seqIndex}${subTaskText}</div>
+                                            <div class="font-bold text-[11px] text-blue-600 truncate">Seq ${escapeHtml(r.seqIndex)}${escapeHtml(subTaskText)}</div>
                                             <div class="text-[10px] text-slate-400 flex justify-between items-center pt-0.5">
-                                                <span>${r.recordDate}</span>
+                                                <span>${escapeHtml(r.recordDate)}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -8399,35 +8419,35 @@
                 const beforePhotoSrc = iss.photoBefore || iss.photo;
                 let beforePhotoHtml = '<span class="text-slate-300 text-[10px] italic">ไม่มีรูป</span>';
                 if (beforePhotoSrc) {
-                    beforePhotoHtml = `<div class="relative inline-block"><img src="${thumbUrlFor(beforePhotoSrc)}" data-full="${beforePhotoSrc}" onerror="thumbFallback(this)" onclick="openDefectComparisonModal('${iss.id}')" title="คลิกดูเปรียบเทียบรูปก่อน-หลัง" class="w-10 h-10 object-cover rounded-lg mx-auto cursor-pointer border-2 border-rose-200 hover:scale-110 transition shadow-sm">${photosBeforeCount > 1 ? `<span class="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">${photosBeforeCount}</span>` : ''}</div>`;
+                    beforePhotoHtml = `<div class="relative inline-block"><img src="${escapeHtml(thumbUrlFor(beforePhotoSrc))}" data-full="${escapeHtml(beforePhotoSrc)}" onerror="thumbFallback(this)" onclick="openDefectComparisonModal('${jsArg(iss.id)}')" title="คลิกดูเปรียบเทียบรูปก่อน-หลัง" class="w-10 h-10 object-cover rounded-lg mx-auto cursor-pointer border-2 border-rose-200 hover:scale-110 transition shadow-sm">${photosBeforeCount > 1 ? `<span class="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">${photosBeforeCount}</span>` : ''}</div>`;
                 }
 
                 let afterPhotoHtml = '<span class="text-slate-300 text-[10px] italic">รอแก้ไข</span>';
                 if (iss.photoAfter) {
-                    afterPhotoHtml = `<div class="relative inline-block"><img src="${thumbUrlFor(iss.photoAfter)}" data-full="${iss.photoAfter}" onerror="thumbFallback(this)" onclick="openDefectComparisonModal('${iss.id}')" title="คลิกดูเปรียบเทียบรูปก่อน-หลัง" class="w-10 h-10 object-cover rounded-lg mx-auto cursor-pointer border-2 border-emerald-200 hover:scale-110 transition shadow-sm">${photosAfterCount > 1 ? `<span class="absolute -bottom-1 -right-1 bg-emerald-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">${photosAfterCount}</span>` : ''}</div>`;
+                    afterPhotoHtml = `<div class="relative inline-block"><img src="${escapeHtml(thumbUrlFor(iss.photoAfter))}" data-full="${escapeHtml(iss.photoAfter)}" onerror="thumbFallback(this)" onclick="openDefectComparisonModal('${jsArg(iss.id)}')" title="คลิกดูเปรียบเทียบรูปก่อน-หลัง" class="w-10 h-10 object-cover rounded-lg mx-auto cursor-pointer border-2 border-emerald-200 hover:scale-110 transition shadow-sm">${photosAfterCount > 1 ? `<span class="absolute -bottom-1 -right-1 bg-emerald-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">${photosAfterCount}</span>` : ''}</div>`;
                 }
 
-                let resolvedDateText = iss.resolvedDate ? `<span class="font-bold text-emerald-600">${iss.resolvedDate}</span>` : '<span class="text-slate-400 text-[11px]">-</span>';
+                let resolvedDateText = iss.resolvedDate ? `<span class="font-bold text-emerald-600">${escapeHtml(iss.resolvedDate)}</span>` : '<span class="text-slate-400 text-[11px]">-</span>';
 
                 html += `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-3 font-mono text-[11px] text-slate-500">${iss.id}</td>
+                        <td class="py-3 px-3 font-mono text-[11px] text-slate-500">${escapeHtml(iss.id)}</td>
                         <td class="py-3 px-3 text-center">${beforePhotoHtml}</td>
                         <td class="py-3 px-3 text-center">${afterPhotoHtml}</td>
                         <td class="py-3 px-3">
-                            <div class="font-bold text-slate-800">${iss.title}</div>
-                            ${(iss.photoBefore && iss.photoAfter) ? `<button onclick="openDefectComparisonModal('${iss.id}')" class="text-[10px] text-blue-600 font-semibold hover:underline mt-0.5"><i class="fa-solid fa-images mr-1"></i>ดูเปรียบเทียบ ก่อน-หลัง</button>` : ''}
+                            <div class="font-bold text-slate-800">${escapeHtml(iss.title)}</div>
+                            ${(iss.photoBefore && iss.photoAfter) ? `<button onclick="openDefectComparisonModal('${jsArg(iss.id)}')" class="text-[10px] text-blue-600 font-semibold hover:underline mt-0.5"><i class="fa-solid fa-images mr-1"></i>ดูเปรียบเทียบ ก่อน-หลัง</button>` : ''}
                         </td>
-                        <td class="py-3 px-3">${project ? project.name : '-'} (${unit ? unit.name : '-'})${iss.unitNumber ? `<div class="text-[10px] text-rose-500 font-semibold">แปลงที่ ${iss.unitNumber}</div>` : ''}</td>
-                        <td class="py-3 px-3 text-slate-500">${iss.reportDate}</td>
-                        <td class="py-3 px-3 text-slate-700">${iss.assignedTo || '-'}</td>
-                        <td class="py-3 px-3 text-slate-600 max-w-[220px] whitespace-pre-wrap">${iss.resolutionNotes || '<span class="text-slate-300 italic">-</span>'}</td>
+                        <td class="py-3 px-3">${escapeHtml(project ? project.name : '-')} (${escapeHtml(unit ? unit.name : '-')})${iss.unitNumber ? `<div class="text-[10px] text-rose-500 font-semibold">แปลงที่ ${escapeHtml(iss.unitNumber)}</div>` : ''}</td>
+                        <td class="py-3 px-3 text-slate-500">${escapeHtml(iss.reportDate)}</td>
+                        <td class="py-3 px-3 text-slate-700">${escapeHtml(iss.assignedTo || '-')}</td>
+                        <td class="py-3 px-3 text-slate-600 max-w-[220px] whitespace-pre-wrap">${iss.resolutionNotes ? escapeHtml(iss.resolutionNotes) : '<span class="text-slate-300 italic">-</span>'}</td>
                         <td class="py-3 px-3">${resolvedDateText}</td>
                         <td class="py-3 px-3 text-center">${badge}</td>
                         <td class="py-3 px-3 text-right space-x-1 no-print">
                             ${canEditIssue
-                                ? `<button onclick="openEditIssueModal('${iss.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>`
-                                : `<span class="text-slate-300 text-[10px] italic"><i class="fa-solid fa-lock mr-1"></i>ของ ${iss.reportedBy || 'ผู้อื่น'}</span>`}
+                                ? `<button onclick="openEditIssueModal('${jsArg(iss.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>`
+                                : `<span class="text-slate-300 text-[10px] italic"><i class="fa-solid fa-lock mr-1"></i>ของ ${escapeHtml(iss.reportedBy || 'ผู้อื่น')}</span>`}
                         </td>
                     </tr>
                 `;
@@ -8450,7 +8470,7 @@
 
             if (titleEl) titleEl.textContent = `เปรียบเทียบ Defect ${iss.id}: ${iss.title}`;
             const unitLabel = unit ? unit.name : '-';
-            const unitNumberLabel = iss.unitNumber ? ` แปลงที่ ${iss.unitNumber}` : '';
+            const unitNumberLabel = iss.unitNumber ? ` แปลงที่ ${escapeHtml(iss.unitNumber)}` : '';
             if (subTitleEl) subTitleEl.textContent = `โครงการ: ${project ? project.name : '-'} (${unitLabel}${unitNumberLabel}) | ผู้รับผิดชอบ: ${iss.assignedTo || 'ไม่ระบุ'}`;
 
             const photosBefore = Array.isArray(iss.photosBefore) && iss.photosBefore.length > 0
@@ -8469,7 +8489,7 @@
             const renderThumbs = (container, photos, targetImgId) => {
                 if (!container) return;
                 container.innerHTML = photos.length > 1 ? photos.map(url => `
-                    <img src="${thumbUrlFor(url)}" data-full="${url}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="document.getElementById('${targetImgId}').src='${url}'" class="w-full h-10 object-cover rounded border border-slate-200 cursor-pointer hover:opacity-80">
+                    <img src="${escapeHtml(thumbUrlFor(url))}" data-full="${escapeHtml(url)}" onerror="thumbFallback(this)" loading="lazy" decoding="async" onclick="document.getElementById('${jsArg(targetImgId)}').src='${jsArg(url)}'" class="w-full h-10 object-cover rounded border border-slate-200 cursor-pointer hover:opacity-80">
                 `).join('') : '';
             };
             renderThumbs(thumbsBefore, photosBefore, 'defect-compare-img-before');
@@ -8532,8 +8552,8 @@
                     <div class="space-y-4 border-b border-slate-200 pb-6 print-avoid-break">
                         <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 flex justify-between items-center">
                             <div>
-                                <h3 class="font-bold text-slate-800 text-sm">โครงการ: ${p.name}</h3>
-                                <p class="text-[11px] text-slate-500">สถานที่: ${p.location || 'ไม่ระบุ'} • รหัส ${p.id}</p>
+                                <h3 class="font-bold text-slate-800 text-sm">โครงการ: ${escapeHtml(p.name)}</h3>
+                                <p class="text-[11px] text-slate-500">สถานที่: ${escapeHtml(p.location || 'ไม่ระบุ')} • รหัส ${escapeHtml(p.id)}</p>
                             </div>
                             <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">${targetUnits.length} แปลงบ้าน</span>
                         </div>
@@ -8571,9 +8591,9 @@
                             <div class="flex justify-between items-center text-xs">
                                 <div class="font-bold text-slate-800 flex items-center space-x-2">
                                     <i class="fa-solid fa-house text-amber-500"></i>
-                                    <span>${u.name} (ความคืบหน้า: ${uProg}%)</span>
+                                    <span>${escapeHtml(u.name)} (ความคืบหน้า: ${uProg}%)</span>
                                 </div>
-                                <span class="text-[11px] text-slate-500">สัญญา: ${u.startDate || '-'} ถึง ${u.endDate || '-'}</span>
+                                <span class="text-[11px] text-slate-500">สัญญา: ${escapeHtml(u.startDate || '-')} ถึง ${escapeHtml(u.endDate || '-')}</span>
                             </div>
                             
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 print-grid-2">
@@ -8594,18 +8614,18 @@
                         html += `
                             <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs space-y-1.5 print-avoid-break">
                                 <div class="flex justify-between items-center font-bold text-slate-800">
-                                    <span>Seq ${i}: ${seqTitle}</span>
+                                    <span>Seq ${i}: ${escapeHtml(seqTitle)}</span>
                                     ${statusBadge}
                                 </div>
                                 ${approvedRec || pendingRec ? `
                                     <div class="text-[10px] text-slate-500">
-                                        <div>ผู้บันทึก: ${approvedRec ? approvedRec.recordedBy : pendingRec.recordedBy} | วันที่: ${approvedRec ? approvedRec.recordDate : pendingRec.recordDate}</div>
-                                        ${(approvedRec && approvedRec.remark) ? `<div>หมายเหตุ: ${approvedRec.remark}</div>` : ''}
+                                        <div>ผู้บันทึก: ${escapeHtml(approvedRec ? approvedRec.recordedBy : pendingRec.recordedBy)} | วันที่: ${escapeHtml(approvedRec ? approvedRec.recordDate : pendingRec.recordDate)}</div>
+                                        ${(approvedRec && approvedRec.remark) ? `<div>หมายเหตุ: ${escapeHtml(approvedRec.remark)}</div>` : ''}
                                     </div>
                                 ` : ''}
                                 ${photos.length > 0 ? `
                                     <div class="grid grid-cols-3 gap-1 pt-1 print-grid-3">
-                                        ${photos.map(pUrl => `<img src="${pUrl}" class="w-full h-16 object-cover rounded-lg border border-slate-200">`).join('')}
+                                        ${photos.map(pUrl => `<img src="${escapeHtml(pUrl)}" class="w-full h-16 object-cover rounded-lg border border-slate-200">`).join('')}
                                     </div>
                                 ` : ''}
                             </div>
@@ -8758,17 +8778,17 @@
                     html += `
                         <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between text-xs gap-2">
                             <div class="flex-1 min-w-0">
-                                <div class="font-bold text-slate-800 mb-1">${u.name}</div>
+                                <div class="font-bold text-slate-800 mb-1">${escapeHtml(u.name)}</div>
                                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-slate-500">
                                     <span>เริ่ม:</span>
-                                    <input type="date" value="${u.startDate || ''}" onchange="updateUnitDate('${u.id}', 'startDate', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="date" value="${escapeHtml(u.startDate || '')}" onchange="updateUnitDate('${jsArg(u.id)}', 'startDate', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
                                     <span>เสร็จ:</span>
-                                    <input type="date" value="${u.endDate || ''}" onchange="updateUnitDate('${u.id}', 'endDate', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="date" value="${escapeHtml(u.endDate || '')}" onchange="updateUnitDate('${jsArg(u.id)}', 'endDate', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
                                     <span title="ระยะเวลาก่อสร้าง Precast — เว้นว่างถ้าไม่ใช่บ้าน Precast">Precast:</span>
-                                    <input type="number" min="0" value="${u.precastDays || ''}" placeholder="วัน" onchange="updateUnitDate('${u.id}', 'precastDays', this.value ? Number(this.value) : null)" class="w-16 border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="number" min="0" value="${escapeHtml(u.precastDays || '')}" placeholder="วัน" onchange="updateUnitDate('${jsArg(u.id)}', 'precastDays', this.value ? Number(this.value) : null)" class="w-16 border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                             </div>
-                            <button onclick="deleteUnitFromProject('${u.id}')" class="text-rose-500 hover:text-rose-700 p-1 shrink-0"><i class="fa-solid fa-trash"></i></button>
+                            <button onclick="deleteUnitFromProject('${jsArg(u.id)}')" class="text-rose-500 hover:text-rose-700 p-1 shrink-0"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     `;
                 });
@@ -8904,11 +8924,11 @@
                 const statusBadge = `
                     <div class="flex flex-col items-start gap-1 text-[10px]">
                         <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" ${(m.status === 'ordered' || m.status === 'delivered') ? 'checked' : ''} onchange="toggleProcurementStage('${m.id}', 'ordered')" class="w-3.5 h-3.5 rounded accent-amber-600">
+                            <input type="checkbox" ${(m.status === 'ordered' || m.status === 'delivered') ? 'checked' : ''} onchange="toggleProcurementStage('${jsArg(m.id)}', 'ordered')" class="w-3.5 h-3.5 rounded accent-amber-600">
                             <span class="font-semibold text-slate-600">สั่งซื้อแล้ว</span>
                         </label>
                         <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" ${m.status === 'delivered' ? 'checked' : ''} onchange="toggleProcurementStage('${m.id}', 'delivered')" class="w-3.5 h-3.5 rounded accent-emerald-600">
+                            <input type="checkbox" ${m.status === 'delivered' ? 'checked' : ''} onchange="toggleProcurementStage('${jsArg(m.id)}', 'delivered')" class="w-3.5 h-3.5 rounded accent-emerald-600">
                             <span class="font-semibold text-slate-600">ของเข้าแล้ว</span>
                         </label>
                     </div>
@@ -8926,23 +8946,23 @@
                 html += `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="py-3 px-3">
-                            <div class="font-bold text-slate-800">${m.name}</div>
-                            <div class="text-[10px] text-slate-400">${m.remark || '-'}</div>
+                            <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(m.remark || '-')}</div>
                         </td>
                         <td class="py-3 px-3">
-                            <div class="font-semibold text-slate-700">${project ? project.name : '-'}</div>
-                            <div class="text-[10px] text-blue-600 font-bold">${unit ? unit.name : '-'}</div>
+                            <div class="font-semibold text-slate-700">${escapeHtml(project ? project.name : '-')}</div>
+                            <div class="text-[10px] text-blue-600 font-bold">${escapeHtml(unit ? unit.name : '-')}</div>
                         </td>
-                        <td class="py-3 px-3 text-slate-600">${m.requiredDate || '-'}</td>
-                        <td class="py-3 px-3 text-center font-bold text-blue-600">${m.leadDays || 25} วัน</td>
+                        <td class="py-3 px-3 text-slate-600">${escapeHtml(m.requiredDate || '-')}</td>
+                        <td class="py-3 px-3 text-center font-bold text-blue-600">${escapeHtml(m.leadDays || 25)} วัน</td>
                         <td class="py-3 px-3">
-                            <span class="font-bold text-slate-800">${m.orderDueDate || '-'}</span>
+                            <span class="font-bold text-slate-800">${escapeHtml(m.orderDueDate || '-')}</span>
                             ${dateWarning}
                         </td>
                         <td class="py-3 px-3">${statusBadge}</td>
                         <td class="py-3 px-3 text-right space-x-1">
-                            <button onclick="openEditProcurementModal('${m.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
-                            <button onclick="deleteProcurementItem('${m.id}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
+                            <button onclick="openEditProcurementModal('${jsArg(m.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
+                            <button onclick="deleteProcurementItem('${jsArg(m.id)}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
                 `;
@@ -8979,17 +8999,17 @@
                 return `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="py-2 px-3">
-                            <div class="font-bold text-slate-800">${m.name}</div>
-                            <div class="text-[10px] text-slate-400">${m.remark || '-'}</div>
+                            <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(m.remark || '-')}</div>
                         </td>
                         <td class="py-2 px-3">
-                            <div class="font-semibold text-slate-700">${project ? project.name : '-'}</div>
-                            <div class="text-[10px] text-blue-600 font-bold">${unit ? unit.name : '-'}</div>
+                            <div class="font-semibold text-slate-700">${escapeHtml(project ? project.name : '-')}</div>
+                            <div class="text-[10px] text-blue-600 font-bold">${escapeHtml(unit ? unit.name : '-')}</div>
                         </td>
-                        <td class="py-2 px-3 text-slate-600">${m.orderDueDate || '-'}</td>
+                        <td class="py-2 px-3 text-slate-600">${escapeHtml(m.orderDueDate || '-')}</td>
                         <td class="py-2 px-3 text-right space-x-1">
-                            <button onclick="openEditProcurementModal('${m.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
-                            <button onclick="deleteProcurementItem('${m.id}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
+                            <button onclick="openEditProcurementModal('${jsArg(m.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
+                            <button onclick="deleteProcurementItem('${jsArg(m.id)}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
                 `;
@@ -9003,7 +9023,7 @@
             if (!container || !selectEl) return;
 
             const currentVal = selectEl.value;
-            const options = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const options = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             if (selectEl.innerHTML !== options) {
                 selectEl.innerHTML = options;
                 selectEl.value = projectsData.some(p => p.id === currentVal) ? currentVal : (projectsData[0]?.id || '');
@@ -9029,7 +9049,7 @@
             const statusFilter = document.getElementById('materials-status-filter')?.value || 'ALL';
             const filteredItems = items.filter(m => {
                 if (searchTerm) {
-                    const haystack = `${m.name || ''} ${m.brand || ''} ${m.responsible || ''}`.toLowerCase();
+                    const haystack = `${escapeHtml(m.name || '')} ${escapeHtml(m.brand || '')} ${escapeHtml(m.responsible || '')}`.toLowerCase();
                     if (!haystack.includes(searchTerm)) return false;
                 }
                 if (statusFilter === 'done' && m.status !== 'done') return false;
@@ -9072,18 +9092,18 @@
                                         return `
                                         <tr class="hover:bg-slate-50 transition ${m.status === 'done' ? 'bg-emerald-50/50' : ''}">
                                             <td class="py-2.5 px-3 text-slate-400">${idx + 1}</td>
-                                            <td class="py-2.5 px-3 font-semibold text-slate-800">${m.name}</td>
-                                            <td class="py-2.5 px-3">${m.brand || '-'}</td>
-                                            <td class="py-2.5 px-3">${m.responsible || '-'}</td>
-                                            <td class="py-2.5 px-3 text-rose-600">${m.note || ''}</td>
+                                            <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(m.name)}</td>
+                                            <td class="py-2.5 px-3">${escapeHtml(m.brand || '-')}</td>
+                                            <td class="py-2.5 px-3">${escapeHtml(m.responsible || '-')}</td>
+                                            <td class="py-2.5 px-3 text-rose-600">${escapeHtml(m.note || '')}</td>
                                             <td class="py-2.5 px-3">
                                                 ${m.dueDate
-                                                    ? `<span class="${overdue ? 'text-rose-600 font-bold' : 'text-slate-500'}">${m.dueDate}${overdue ? ' (เลยกำหนด)' : ''}</span>`
+                                                    ? `<span class="${overdue ? 'text-rose-600 font-bold' : 'text-slate-500'}">${escapeHtml(m.dueDate)}${overdue ? ' (เลยกำหนด)' : ''}</span>`
                                                     : '<span class="text-slate-300">-</span>'}
                                             </td>
                                             <td class="py-2.5 px-3">
                                                 ${linkedIssue
-                                                    ? `<button onclick="switchTab('issues')" title="${linkedIssue.title}" class="text-blue-600 hover:underline text-[11px] font-semibold truncate max-w-[120px] inline-block align-bottom"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${linkedIssue.title}</button>`
+                                                    ? `<button onclick="switchTab('issues')" title="${escapeHtml(linkedIssue.title)}" class="text-blue-600 hover:underline text-[11px] font-semibold truncate max-w-[120px] inline-block align-bottom"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${escapeHtml(linkedIssue.title)}</button>`
                                                     : '<span class="text-slate-300">-</span>'}
                                             </td>
                                             <td class="py-2.5 px-3 text-center">
@@ -9098,7 +9118,7 @@
                                             </td>
                                             <td class="py-2.5 px-3 text-right">
                                                 ${canEditMaterials
-                                                    ? `<button onclick="openEditMaterialSpecModal('${m.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>`
+                                                    ? `<button onclick="openEditMaterialSpecModal('${jsArg(m.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>`
                                                     : `<span class="text-slate-300 text-[10px] italic"><i class="fa-solid fa-lock"></i></span>`}
                                             </td>
                                         </tr>
@@ -9258,8 +9278,8 @@
             }
             container.innerHTML = materialSpecEditAttachments.map((att, idx) => `
                 <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                    <a href="${att.url}" target="_blank" rel="noopener" class="text-blue-600 hover:underline truncate max-w-[240px]"><i class="fa-solid fa-paperclip mr-1"></i>${att.name}</a>
-                    <button type="button" onclick="removeMaterialSpecAttachment(${idx})" class="text-rose-500 hover:text-rose-700 ml-2 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+                    <a href="${escapeHtml(safeUrl(att.url))}" target="_blank" rel="noopener" class="text-blue-600 hover:underline truncate max-w-[240px]"><i class="fa-solid fa-paperclip mr-1"></i>${escapeHtml(att.name)}</a>
+                    <button type="button" onclick="removeMaterialSpecAttachment(${jsArg(idx)})" class="text-rose-500 hover:text-rose-700 ml-2 shrink-0"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             `).join('');
         }
@@ -9277,7 +9297,7 @@
             const prevValue = linkedSelect.value;
             const projIssues = issuesData.filter(i => i.projectId === projId);
             linkedSelect.innerHTML = '<option value="">-- ไม่เชื่อมกับ Defect --</option>' +
-                projIssues.map(i => `<option value="${i.id}">${i.title} (${i.status === 'resolved' ? 'แก้ไขแล้ว' : 'ค้างแก้ไข'})</option>`).join('');
+                projIssues.map(i => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.title)} (${i.status === 'resolved' ? 'แก้ไขแล้ว' : 'ค้างแก้ไข'})</option>`).join('');
             if (projIssues.some(i => i.id === prevValue)) linkedSelect.value = prevValue;
         }
 
@@ -9290,7 +9310,7 @@
             document.getElementById('material-spec-form-title').textContent = 'เพิ่มรายการสรุปวัสดุ';
             document.getElementById('material-spec-form-id').value = '';
             const projSelect = document.getElementById('material-spec-project-select');
-            projSelect.innerHTML = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            projSelect.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             projSelect.value = projSelectEl?.value || (projectsData[0]?.id || '');
             document.getElementById('material-spec-category-select').value = 'BY SUB';
             document.getElementById('material-spec-name-input').value = '';
@@ -9319,7 +9339,7 @@
             document.getElementById('material-spec-form-title').textContent = 'แก้ไขรายการสรุปวัสดุ';
             document.getElementById('material-spec-form-id').value = item.id;
             const projSelect = document.getElementById('material-spec-project-select');
-            projSelect.innerHTML = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            projSelect.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             projSelect.value = item.projectId;
             document.getElementById('material-spec-category-select').value = item.category || 'BY SUB';
             document.getElementById('material-spec-name-input').value = item.name || '';
@@ -9589,7 +9609,7 @@
             const projSelect = document.getElementById('auto-mat-project-select');
             if (!projSelect) return;
             if (projectsData.length > 0) {
-                projSelect.innerHTML = projectsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+                projSelect.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             }
             onAutoMatProjectChange();
 
@@ -9609,7 +9629,7 @@
 
             const project = projectsData.find(p => p.id === projId);
             if (project && project.units && project.units.length > 0) {
-                unitSelect.innerHTML = project.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+                unitSelect.innerHTML = project.units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`).join('');
             } else {
                 unitSelect.innerHTML = '<option value="">-- ยังไม่มีแปลงบ้าน --</option>';
             }
@@ -9790,8 +9810,8 @@
             const photos = which === 'before' ? _issuePhotosBefore : _issuePhotosAfter;
             container.innerHTML = photos.map((url, idx) => `
                 <div class="relative">
-                    <img src="${thumbUrlFor(url)}" data-full="${url}" onerror="thumbFallback(this)" loading="lazy" decoding="async" class="w-full h-14 object-cover rounded-lg border border-slate-200">
-                    <button type="button" onclick="removeIssuePhoto('${which}', ${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow">×</button>
+                    <img src="${escapeHtml(thumbUrlFor(url))}" data-full="${escapeHtml(url)}" onerror="thumbFallback(this)" loading="lazy" decoding="async" class="w-full h-14 object-cover rounded-lg border border-slate-200">
+                    <button type="button" onclick="removeIssuePhoto('${jsArg(which)}', ${jsArg(idx)})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow">×</button>
                 </div>
             `).join('');
         }
@@ -9917,13 +9937,13 @@
             usersDatabase.forEach(u => {
                 html += `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-2.5 px-3 font-bold text-slate-800">${u.name}</td>
-                        <td class="py-2.5 px-3 font-mono text-blue-600">${u.username}</td>
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(u.name)}</td>
+                        <td class="py-2.5 px-3 font-mono text-blue-600">${escapeHtml(u.username)}</td>
                         <td class="py-2.5 px-3 font-mono text-slate-400">••••••</td>
-                        <td class="py-2.5 px-3"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-[10px] font-bold">${u.role}</span></td>
+                        <td class="py-2.5 px-3"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(u.role)}</span></td>
                         <td class="py-2.5 px-3 text-right space-x-1">
-                            <button onclick="openEditUserModal('${u.username}')" class="text-blue-600 hover:text-blue-800 p-1"><i class="fa-solid fa-pen font-normal"></i></button>
-                            ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            <button onclick="openEditUserModal('${jsArg(u.username)}')" class="text-blue-600 hover:text-blue-800 p-1"><i class="fa-solid fa-pen font-normal"></i></button>
+                            ${u.username !== 'admin' ? `<button onclick="deleteUser('${jsArg(u.username)}')" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </td>
                     </tr>
                 `;
@@ -10264,8 +10284,8 @@
                 html += `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="py-3 px-3">
-                            <div class="font-bold text-slate-800">${p.name}</div>
-                            <div class="text-[10px] text-slate-400">${p.id} • ${p.location || 'ไม่ระบุสถานที่'}</div>
+                            <div class="font-bold text-slate-800">${escapeHtml(p.name)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(p.id)} • ${escapeHtml(p.location || 'ไม่ระบุสถานที่')}</div>
                         </td>
                         <td class="py-3 px-3 text-center font-bold text-slate-700">${metrics.totalUnits} หลัง</td>
                         <td class="py-3 px-3">
@@ -10280,11 +10300,11 @@
                         <td class="py-3 px-3 text-center">
                             <span class="px-2 py-1 rounded-full text-[10px] font-bold ${badgeClass}">${statusText}</span>
                         </td>
-                        <td class="py-3 px-3 text-slate-500">${p.endDate || '-'}</td>
+                        <td class="py-3 px-3 text-slate-500">${escapeHtml(p.endDate || '-')}</td>
                         <td class="py-3 px-3 text-right space-x-1">
                             ${currentUser && currentUser.role === 'ADMIN' ? `
-                            <button onclick="openUnitsModal('${p.id}')" title="จัดการแปลงบ้าน" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-house"></i></button>
-                            <button onclick="openEditProjectModal('${p.id}')" title="แก้ไข" class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="openUnitsModal('${jsArg(p.id)}')" title="จัดการแปลงบ้าน" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-house"></i></button>
+                            <button onclick="openEditProjectModal('${jsArg(p.id)}')" title="แก้ไข" class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button>
                             ` : ''}
                         </td>
                     </tr>
@@ -10331,35 +10351,35 @@
                 html += `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="py-3 px-3">
-                            <div class="font-bold text-slate-800">${p.name}</div>
-                            <div class="text-[10px] text-slate-400">${p.id} • ${p.location || 'ไม่ระบุ'}</div>
+                            <div class="font-bold text-slate-800">${escapeHtml(p.name)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(p.id)} • ${escapeHtml(p.location || 'ไม่ระบุ')}</div>
                         </td>
                         <td class="py-3 px-3 text-center font-bold text-slate-700">${metrics.totalUnits} หลัง</td>
                         <td class="py-3 px-3 font-bold text-blue-600">${metrics.progress}%</td>
                         <td class="py-3 px-3 text-center">
                             <span class="px-2 py-1 rounded-full text-[10px] font-bold ${badgeClass}">${statusText}</span>
                         </td>
-                        <td class="py-3 px-3 text-slate-500">${p.startDate || '-'} ถึง ${p.endDate || '-'}</td>
+                        <td class="py-3 px-3 text-slate-500">${escapeHtml(p.startDate || '-')} ถึง ${escapeHtml(p.endDate || '-')}</td>
                         <td class="py-3 px-3">
-                            <button type="button" onclick="toggleUnitEndDatesPanel('${p.id}')" class="border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
+                            <button type="button" onclick="toggleUnitEndDatesPanel('${jsArg(p.id)}')" class="border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
                                 <span>แปลงทั้งหมด (${(p.units || []).length})</span>
-                                <i id="unit-enddates-chevron-${p.id}" class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform"></i>
+                                <i id="unit-enddates-chevron-${escapeHtml(p.id)}" class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform"></i>
                             </button>
                         </td>
                         <td class="py-3 px-3 text-right space-x-1">
                             ${currentUser && currentUser.role === 'ADMIN' ? `
-                            <button onclick="openUnitsModal('${p.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-house mr-1"></i> จัดการบ้าน</button>
-                            <button onclick="openEditProjectModal('${p.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
+                            <button onclick="openUnitsModal('${jsArg(p.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-house mr-1"></i> จัดการบ้าน</button>
+                            <button onclick="openEditProjectModal('${jsArg(p.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
                             ` : '<span class="text-slate-300 text-[10px] italic"><i class="fa-solid fa-lock mr-1"></i>เฉพาะ ADMIN</span>'}
                         </td>
                     </tr>
-                    <tr id="unit-enddates-row-${p.id}" class="hidden bg-slate-50/60">
+                    <tr id="unit-enddates-row-${escapeHtml(p.id)}" class="hidden bg-slate-50/60">
                         <td colspan="7" class="px-3 pb-3 pt-0">
                             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 pt-2 border-t border-slate-200">
                                 ${(p.units || []).map(u => `
                                     <div class="flex items-center justify-between text-[11px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
-                                        <span class="font-semibold text-slate-700">${u.name}</span>
-                                        <span class="text-slate-500">${u.endDate || 'ยังไม่กำหนด'}</span>
+                                        <span class="font-semibold text-slate-700">${escapeHtml(u.name)}</span>
+                                        <span class="text-slate-500">${escapeHtml(u.endDate || 'ยังไม่กำหนด')}</span>
                                     </div>
                                 `).join('') || '<div class="text-[11px] text-slate-400 text-center py-2 col-span-full">ยังไม่มีแปลงบ้าน</div>'}
                             </div>
@@ -10457,7 +10477,7 @@
                 html += `
                     <div>
                         <div class="flex justify-between items-center text-[11px] mb-0.5">
-                            <span class="font-semibold text-slate-700 truncate">${p.name} (${metrics.totalUnits} แปลง)</span>
+                            <span class="font-semibold text-slate-700 truncate">${escapeHtml(p.name)} (${metrics.totalUnits} แปลง)</span>
                             <span class="font-bold text-blue-600">${metrics.completedSeq} / ${metrics.totalSeq} Sequence (${pct}%)</span>
                         </div>
                         <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -10491,9 +10511,9 @@
 
                 html += `
                     <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col items-center justify-center text-center space-y-1">
-                        <span class="text-[11px] font-bold text-slate-800 truncate w-full">${p.name}</span>
+                        <span class="text-[11px] font-bold text-slate-800 truncate w-full">${escapeHtml(p.name)}</span>
                         <div class="relative w-14 h-14 flex items-center justify-center">
-                            <canvas id="miniChart-${p.id}"></canvas>
+                            <canvas id="miniChart-${escapeHtml(p.id)}"></canvas>
                             <span class="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold text-slate-700">${metrics.progress}%</span>
                         </div>
                         <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full ${badgeClass}">${statusLabel}</span>
