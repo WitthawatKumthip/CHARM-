@@ -439,7 +439,8 @@
 
         <!-- VIEW: CONSTRUCTION PLAN (สัปดาห์/เดือน ที่ผ่านมา-นี้-หน้า) -->
         <div id="view-construction-plan" class="hidden space-y-6 !mt-2">
-            <div class="sticky top-0 z-20 bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 space-y-3 no-print">
+            <!-- ค้างไว้ด้านบนเฉพาะจอกว้าง: จอแคบการ์ดนี้สูงกว่าหน้าจอ ถ้าค้างจะบังเนื้อหาข้างล่าง -->
+            <div class="lg:sticky lg:top-0 z-20 bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 space-y-3 no-print">
                 <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                     <div>
                         <h3 class="font-bold text-slate-800 text-sm">ภาพรวมความคืบหน้าแผนงานทั้งหมด</h3>
@@ -5943,7 +5944,7 @@
                     </div>
                     ${urgentBoxHtml}
                 </div>
-                <div class="gantt-print-scroll border border-slate-200 rounded-xl overflow-x-auto custom-scrollbar">
+                <div class="gantt-print-scroll isolate border border-slate-200 rounded-xl overflow-x-auto custom-scrollbar">
                         <div class="flex items-stretch bg-slate-50 border-b border-slate-200 sticky top-0 z-20">
                             <div class="shrink-0 sticky left-0 bg-slate-50 z-20" style="width:${GANTT_LABEL_PX}px"></div>
                             <div class="gantt-timeline-col relative h-6 flex-1" style="min-width:${timelineMinPx}px">${monthLabelHtml}${todayLabelHtml}</div>
