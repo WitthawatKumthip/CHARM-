@@ -162,6 +162,11 @@ create table if not exists public.procurements (
   updated_at     timestamptz default now()
 );
 
+-- ช่อง "ค่าแรง" และ "วันที่วัสดุเข้าหน้างาน" (ฐานข้อมูลที่สร้างไว้แล้ว ให้รันเฉพาะคำสั่งนี้)
+alter table public.procurements
+  add column if not exists labor_cost numeric,
+  add column if not exists arrival_date date;
+
 create table if not exists public.app_settings (
   key        text primary key,
   value      jsonb,

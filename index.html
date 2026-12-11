@@ -201,7 +201,7 @@
                 </button>
                 <button onclick="switchTab('procurement')" id="nav-procurement" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-boxes-packing w-5 text-center text-sm"></i>
-                    <span>แผนสั่งซื้อวัสดุ (กำหนดวันเองได้)</span>
+                    <span>ค่าของ ค่าแรง และวันที่วัสดุเข้าหน้างาน</span>
                 </button>
                 <button onclick="switchTab('materials')" id="nav-materials" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-clipboard-list w-5 text-center text-sm"></i>
@@ -868,12 +868,12 @@
             </div>
         </div>
 
-        <!-- VIEW 6: PROCUREMENT -->
+        <!-- VIEW 6: PROCUREMENT (ค่าของ ค่าแรง และวันที่วัสดุเข้าหน้างาน) -->
         <div id="view-procurement" class="hidden space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">รายการสั่งซื้อทั้งหมด</span>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">รายการทั้งหมด</span>
                         <div id="stat-total-procurements" class="text-2xl font-bold text-slate-800 mt-1">0</div>
                     </div>
                     <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg">
@@ -882,29 +882,29 @@
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ต้องสั่งด่วน / เกินกำหนด</span>
-                        <div id="stat-urgent-procurements" class="text-2xl font-bold text-rose-600 mt-1">0</div>
-                    </div>
-                    <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-bell"></i>
-                    </div>
-                </div>
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
-                    <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">สั่งซื้อแล้ว (รอส่ง)</span>
-                        <div id="stat-ordered-procurements" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าของรวม (บาท)</span>
+                        <div id="stat-material-cost" class="text-2xl font-bold text-amber-600 mt-1">0</div>
                     </div>
                     <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-truck-fast"></i>
+                        <i class="fa-solid fa-box"></i>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ถึงหน้างานแล้ว</span>
-                        <div id="stat-delivered-procurements" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าแรงรวม (บาท)</span>
+                        <div id="stat-labor-cost" class="text-2xl font-bold text-rose-600 mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-helmet-safety"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าของ + ค่าแรง (บาท)</span>
+                        <div id="stat-grand-cost" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
                     </div>
                     <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-circle-check"></i>
+                        <i class="fa-solid fa-coins"></i>
                     </div>
                 </div>
             </div>
@@ -912,22 +912,27 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
                 <div class="flex flex-col md:flex-row justify-between md:items-center gap-3">
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm">รายการวางแผนสั่งซื้อวัสดุ / อุปกรณ์ประจำแปลงบ้าน</h3>
-                        <p class="text-xs text-slate-500">กำหนดวันสั่งซื้อล่วงหน้าได้เองตามกำหนดใช้งานของแต่ละโครงการและยูนิต</p>
+                        <h3 class="font-bold text-slate-800 text-sm">รายการค่าของค่าแรงและวันที่วัสดุเข้าหน้างาน</h3>
+                        <p class="text-xs text-slate-500">กรอกในเว็บได้ หรือดาวน์โหลด Excel ไปกรอกแล้วนำเข้ากลับมา</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="procurement-project-filter" onchange="renderProcurementsTable()" class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500"></select>
+                        <button onclick="exportProcurementsToExcel()" title="ดาวน์โหลดรายการตามโครงการที่เลือกเป็นไฟล์ Excel" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
+                            <i class="fa-solid fa-file-arrow-down"></i>
+                            <span>ดาวน์โหลด Excel</span>
+                        </button>
+                        <input type="file" id="procurement-excel-input" accept=".xlsx,.xls" class="hidden" onchange="importProcurementsFromExcel(event)">
+                        <button onclick="document.getElementById('procurement-excel-input').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                            <span>นำเข้า Excel</span>
+                        </button>
                         <button onclick="openAutoGenerateModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span>+ สร้างแผนวัสดุอัตโนมัติ</span>
+                            <span>+ สร้างรายการอัตโนมัติ</span>
                         </button>
                         <button onclick="openAddProcurementModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
                             <i class="fa-solid fa-plus"></i>
-                            <span>+ สั่งของใหม่</span>
-                        </button>
-                        <button id="btn-toggle-delivered-procurements" onclick="toggleDeliveredProcurementsView()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
-                            <i class="fa-solid fa-box-archive"></i>
-                            <span>ดูรายการที่ของเข้าแล้ว (<span id="delivered-procurements-count">0</span>)</span>
+                            <span>+ เพิ่มรายการ</span>
                         </button>
                     </div>
                 </div>
@@ -936,36 +941,16 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-100 uppercase">
-                                <th class="py-3 px-3">รายการวัสดุ / จำนวน</th>
+                                <th class="py-3 px-3">รายการ</th>
                                 <th class="py-3 px-3">โครงการ / แปลงบ้าน</th>
-                                <th class="py-3 px-3">วันเริ่มงานแปลง</th>
-                                <th class="py-3 px-3">สั่งล่วงหน้า</th>
-                                <th class="py-3 px-3">กำหนดต้องสั่งซื้อ</th>
-                                <th class="py-3 px-3 text-center">การเตือน/สถานะสั่ง</th>
+                                <th class="py-3 px-3 text-right">ค่าของ (บาท)</th>
+                                <th class="py-3 px-3 text-right">ค่าแรง (บาท)</th>
+                                <th class="py-3 px-3 text-right">รวม (บาท)</th>
+                                <th class="py-3 px-3">วันที่วัสดุเข้าหน้างาน</th>
                                 <th class="py-3 px-3 text-right">จัดการ</th>
                             </tr>
                         </thead>
                         <tbody id="procurements-table-body" class="text-xs divide-y divide-slate-100 text-slate-700"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="delivered-procurements-section" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2"><i class="fa-solid fa-box-archive text-slate-500"></i> ประวัติของที่สั่งซื้อและเข้าครบแล้ว</h3>
-                    <p class="text-xs text-slate-500">รายการที่เช็คถูกทั้ง "สั่งซื้อแล้ว" และ "ของเข้าแล้ว" — เก็บไว้ให้กลับมาเช็คย้อนหลังได้ ไม่ได้ถูกลบทิ้ง</p>
-                </div>
-                <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-100 uppercase">
-                                <th class="py-2 px-3">รายการวัสดุ</th>
-                                <th class="py-2 px-3">โครงการ / แปลงบ้าน</th>
-                                <th class="py-2 px-3">กำหนดต้องสั่งซื้อ (เดิม)</th>
-                                <th class="py-2 px-3 text-right">จัดการ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="delivered-procurements-table-body" class="text-xs divide-y divide-slate-100 text-slate-700"></tbody>
                     </table>
                 </div>
             </div>
@@ -1858,7 +1843,7 @@
     <div id="procurement-form-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                <h3 id="procurement-form-title" class="font-bold text-slate-800 text-sm">สั่งซื้อวัสดุ / อุปกรณ์ใหม่</h3>
+                <h3 id="procurement-form-title" class="font-bold text-slate-800 text-sm">เพิ่มรายการ</h3>
                 <button onclick="closeModal('procurement-form-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-base"></i></button>
             </div>
             <input type="hidden" id="procurement-form-id">
@@ -1875,6 +1860,20 @@
                     <label class="block font-semibold text-slate-600 mb-1">รายการวัสดุ / สเปก / จำนวน *</label>
                     <input type="text" id="procurement-name-input" placeholder="เช่น ท่อไฟฟ้า หรือ ถังบำบัดน้ำเสีย" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">ค่าของ (บาท)</label>
+                        <input type="number" id="procurement-price-input" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">ค่าแรง (บาท)</label>
+                        <input type="number" id="procurement-labor-input" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">วันที่วัสดุเข้าหน้างาน</label>
+                    <input type="date" id="procurement-arrival-date-input" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -1890,15 +1889,9 @@
                     <label class="block font-semibold text-slate-600 mb-1">สเปควัสดุ</label>
                     <input type="text" id="procurement-spec-input" placeholder="เช่น ขนาด 6 นิ้ว, ทนแรงดัน 10 บาร์" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">ราคา (บาท)</label>
-                        <input type="number" id="procurement-price-input" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">ผู้จำหน่าย/ผู้รับจ้าง</label>
-                        <input type="text" id="procurement-supplier-input" placeholder="เช่น บจก. ตัวอย่าง" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ผู้จำหน่าย/ผู้รับจ้าง</label>
+                    <input type="text" id="procurement-supplier-input" placeholder="เช่น บจก. ตัวอย่าง" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1">ประเภทงาน/วัสดุ (ลิงก์รายการละเอียด)</label>
@@ -2365,6 +2358,8 @@
         const d = v => (v === '' || v === undefined) ? null : v;
         const s = v => (v === null || v === undefined) ? '' : v;
 
+        let _costColumnsReady = false;
+
         const CLOUD_TABLES = {
             projects: {
                 table: 'projects',
@@ -2500,7 +2495,9 @@
                     order_due_date: d(m.orderDueDate),
                     required_date: d(m.requiredDate),
                     status: s(m.status),
-                    remark: s(m.remark)
+                    remark: s(m.remark),
+                    ...(m.laborCost !== undefined ? { labor_cost: hasAmount(m.laborCost) ? Number(m.laborCost) : null } : {}),
+                    ...(m.arrivalDate !== undefined ? { arrival_date: d(m.arrivalDate) } : {})
                 }),
                 fromRow: r => ({
                     id: r.id,
@@ -2517,7 +2514,10 @@
                     orderDueDate: s(r.order_due_date),
                     requiredDate: s(r.required_date),
                     status: s(r.status),
-                    remark: s(r.remark)
+                    remark: s(r.remark),
+                    // มีคอลัมน์ใน Cloud แล้วเท่านั้นจึงจะได้ค่ากลับมา
+                    ...(r.labor_cost !== undefined ? { laborCost: r.labor_cost === null ? null : Number(r.labor_cost) } : {}),
+                    ...(r.arrival_date !== undefined ? { arrivalDate: s(r.arrival_date) } : {})
                 })
             },
 
@@ -4047,7 +4047,7 @@
                 'pm-approval': 'รายการบันทึกงานค้างรอ PM ตรวจสอบและอนุมัติ',
                 'seq-history': 'ประวัติวันแล้วเสร็จ Sequence',
                 'photos': 'คลังรูปภาพหลักฐานหน้างาน',
-                'procurement': 'แผนรายการสั่งซื้อวัสดุ (กำหนดวันสั่งล่วงหน้าได้)',
+                'procurement': 'รายการค่าของค่าแรงและวันที่วัสดุเข้าหน้างาน',
                 'materials': 'สรุปวัสดุ/ผู้รับเหมาแยกงาน — BY SUB / BY OWNER',
                 'issues': 'รายการแจ้งปัญหา / งานแก้ไข (Defects)',
                 'reports': 'รายงานสรุปผลการก่อสร้างรายโครงการ/แปลงบ้าน'
@@ -4525,10 +4525,10 @@
             addSheet(procurementsData.map(m => ({
                 'โครงการ': projectNameMap.get(m.projectId) || m.projectId, 'แปลง': unitNameMap.get(m.unitId) || m.unitId,
                 'รายการ': m.name || '', 'ยี่ห้อ': m.brand || '', 'รุ่น': m.model || '', 'สเปค': m.spec || '',
-                'ราคา': m.price ?? '', 'ผู้จัดจำหน่าย': m.supplier || '', 'ประเภทวัสดุ': m.materialType || '',
+                'ค่าของ': m.price ?? '', 'ค่าแรง': m.laborCost ?? '', 'วันที่วัสดุเข้าหน้างาน': m.arrivalDate || '', 'ผู้จัดจำหน่าย': m.supplier || '', 'ประเภทวัสดุ': m.materialType || '',
                 'Lead Time (วัน)': m.leadDays ?? '', 'กำหนดสั่งซื้อ': m.orderDueDate || '', 'วันที่ต้องใช้งาน': m.requiredDate || '',
                 'สถานะ': m.status || '', 'หมายเหตุ': m.remark || ''
-            })), 'แผนสั่งซื้อวัสดุ');
+            })), 'ค่าของค่าแรง');
 
             // 5) สรุปวัสดุ/ผู้รับเหมา
             addSheet(materialSpecsData.map(m => ({
@@ -4701,6 +4701,7 @@
                     const rawProc = data.procurementsData || data.procurements || data.materials || data.procurementList;
                     if (Array.isArray(rawProc)) {
                         procurementsData = rawProc.map(m => ({
+                            ...m,
                             id: m.id || `MAT-${Math.random()}`,
                             projectId: m.projectId || m.project_id || '',
                             unitId: m.unitId || m.unit_id || '',
@@ -8881,151 +8882,285 @@
             }
         }
 
-        function renderProcurementStats() {
-            const totalEl = document.getElementById('stat-total-procurements');
-            const urgentEl = document.getElementById('stat-urgent-procurements');
-            const orderedEl = document.getElementById('stat-ordered-procurements');
-            const deliveredEl = document.getElementById('stat-delivered-procurements');
+        // ===== ค่าของ ค่าแรง และวันที่วัสดุเข้าหน้างาน (เมนู procurement) =====
+        function hasAmount(v) { return v !== null && v !== undefined && v !== ''; }
+        function formatBaht(v) { return hasAmount(v) ? Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) : '-'; }
 
-            const total = procurementsData.length;
-            const today = new Date().toISOString().split('T')[0];
+        // เรียงตามโครงการ -> แปลง (Block) -> เลขลำดับหน้าชื่อรายการ (เช่น "8. งานสุขภัณฑ์...")
+        function getProcurementsForView() {
+            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
+            const items = procurementsData.filter(m => filterProjId === 'ALL' || m.projectId === filterProjId);
+            const getProjectName = m => projectsData.find(p => p.id === m.projectId)?.name || '';
+            const getUnitName = m => projectsData.find(p => p.id === m.projectId)?.units?.find(u => u.id === m.unitId)?.name || '';
+            const getOrder = m => parseInt((m.name || '').match(/^\d+/)?.[0] || '0', 10);
+            return items.sort((a, b) =>
+                getProjectName(a).localeCompare(getProjectName(b), 'th', { numeric: true }) ||
+                getUnitName(a).localeCompare(getUnitName(b), 'th', { numeric: true }) ||
+                getOrder(a) - getOrder(b));
+        }
 
-            let urgent = 0, ordered = 0, delivered = 0;
-            procurementsData.forEach(p => {
-                if (p.status === 'delivered') delivered++;
-                else if (p.status === 'ordered') ordered++;
-                else {
-                    if (p.orderDueDate && p.orderDueDate <= today) urgent++;
-                }
-            });
-
-            if (totalEl) totalEl.textContent = total;
-            if (urgentEl) urgentEl.textContent = urgent;
-            if (orderedEl) orderedEl.textContent = ordered;
-            if (deliveredEl) deliveredEl.textContent = delivered;
+        function renderProcurementStats(items = getProcurementsForView()) {
+            const material = items.reduce((sum, m) => sum + (Number(m.price) || 0), 0);
+            const labor = items.reduce((sum, m) => sum + (Number(m.laborCost) || 0), 0);
+            const set = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            set('stat-total-procurements', items.length);
+            set('stat-material-cost', formatBaht(material));
+            set('stat-labor-cost', formatBaht(labor));
+            set('stat-grand-cost', formatBaht(material + labor));
         }
 
         function renderProcurementsTable() {
-            renderProcurementStats();
+            const items = getProcurementsForView();
+            renderProcurementStats(items);
             const tbody = document.getElementById('procurements-table-body');
-            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
             if (!tbody) return;
 
-            let filtered = procurementsData.filter(m => m.status !== 'delivered'); // สั่งซื้อแล้ว+ของเข้าแล้วครบ ไม่ต้องโชว์ในรายการอีก แต่ยังเก็บข้อมูลไว้เหมือนเดิม
-            if (filterProjId !== 'ALL') {
-                filtered = filtered.filter(m => m.projectId === filterProjId);
-            }
-
-            // เรียงตามแปลง (Block) ก่อน แล้วเรียงตามเลขลำดับหน้าชื่อรายการ (เช่น "8. งานสุขภัณฑ์...")
-            const getUnitName = (m) => projectsData.find(p => p.id === m.projectId)?.units?.find(u => u.id === m.unitId)?.name || '';
-            filtered = [...filtered].sort((a, b) => {
-                const unitCompare = getUnitName(a).localeCompare(getUnitName(b), 'th', { numeric: true });
-                if (unitCompare !== 0) return unitCompare;
-                const numA = parseInt((a.name || '').match(/^\d+/)?.[0] || '0', 10);
-                const numB = parseInt((b.name || '').match(/^\d+/)?.[0] || '0', 10);
-                return numA - numB;
-            });
-
-            const today = new Date().toISOString().split('T')[0];
-            let html = '';
-
-            filtered.forEach(m => {
+            tbody.innerHTML = items.map(m => {
                 const project = projectsData.find(p => p.id === m.projectId);
                 const unit = project?.units?.find(u => u.id === m.unitId);
-
-                const statusBadge = `
-                    <div class="flex flex-col items-start gap-1 text-[10px]">
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" ${(m.status === 'ordered' || m.status === 'delivered') ? 'checked' : ''} onchange="toggleProcurementStage('${jsArg(m.id)}', 'ordered')" class="w-3.5 h-3.5 rounded accent-amber-600">
-                            <span class="font-semibold text-slate-600">สั่งซื้อแล้ว</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" ${m.status === 'delivered' ? 'checked' : ''} onchange="toggleProcurementStage('${jsArg(m.id)}', 'delivered')" class="w-3.5 h-3.5 rounded accent-emerald-600">
-                            <span class="font-semibold text-slate-600">ของเข้าแล้ว</span>
-                        </label>
-                    </div>
-                `;
-
-                let dateWarning = '';
-                if (m.status === 'pending' && m.orderDueDate) {
-                    if (m.orderDueDate < today) {
-                        dateWarning = '<span class="text-[10px] text-rose-600 font-bold ml-1"><i class="fa-solid fa-bell"></i> เกินกำหนด!</span>';
-                    } else if (m.orderDueDate === today) {
-                        dateWarning = '<span class="text-[10px] text-amber-600 font-bold ml-1"><i class="fa-solid fa-bell"></i> ต้องสั่งวันนี้!</span>';
-                    }
-                }
-
-                html += `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-3">
-                            <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>
-                            <div class="text-[10px] text-slate-400">${escapeHtml(m.remark || '-')}</div>
-                        </td>
-                        <td class="py-3 px-3">
-                            <div class="font-semibold text-slate-700">${escapeHtml(project ? project.name : '-')}</div>
-                            <div class="text-[10px] text-blue-600 font-bold">${escapeHtml(unit ? unit.name : '-')}</div>
-                        </td>
-                        <td class="py-3 px-3 text-slate-600">${escapeHtml(m.requiredDate || '-')}</td>
-                        <td class="py-3 px-3 text-center font-bold text-blue-600">${escapeHtml(m.leadDays || 25)} วัน</td>
-                        <td class="py-3 px-3">
-                            <span class="font-bold text-slate-800">${escapeHtml(m.orderDueDate || '-')}</span>
-                            ${dateWarning}
-                        </td>
-                        <td class="py-3 px-3">${statusBadge}</td>
-                        <td class="py-3 px-3 text-right space-x-1">
-                            <button onclick="openEditProcurementModal('${jsArg(m.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
-                            <button onclick="deleteProcurementItem('${jsArg(m.id)}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                `;
-            });
-
-            tbody.innerHTML = html || '<tr><td colspan="7" class="py-4 text-center text-slate-400">ยังไม่มีรายการสั่งซื้อวัสดุ</td></tr>';
-            renderDeliveredProcurementsTable();
-        }
-
-        // เปิด/ปิดการ์ดดูรายการที่สั่งซื้อและของเข้าครบแล้ว (ถูกซ่อนออกจากตารางหลักเพื่อไม่ให้รก แต่ยังเก็บข้อมูลไว้เหมือนเดิม)
-        function toggleDeliveredProcurementsView() {
-            const section = document.getElementById('delivered-procurements-section');
-            if (!section) return;
-            section.classList.toggle('hidden');
-            if (!section.classList.contains('hidden')) renderDeliveredProcurementsTable();
-        }
-
-        function renderDeliveredProcurementsTable() {
-            const tbody = document.getElementById('delivered-procurements-table-body');
-            const countEl = document.getElementById('delivered-procurements-count');
-            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
-            if (!tbody) return;
-
-            let delivered = procurementsData.filter(m => m.status === 'delivered');
-            if (countEl) countEl.textContent = delivered.length;
-            if (filterProjId !== 'ALL') delivered = delivered.filter(m => m.projectId === filterProjId);
-
-            const getUnitName = (m) => projectsData.find(p => p.id === m.projectId)?.units?.find(u => u.id === m.unitId)?.name || '';
-            delivered = [...delivered].sort((a, b) => getUnitName(a).localeCompare(getUnitName(b), 'th', { numeric: true }));
-
-            tbody.innerHTML = delivered.map(m => {
-                const project = projectsData.find(p => p.id === m.projectId);
-                const unit = project?.units?.find(u => u.id === m.unitId);
+                const total = (hasAmount(m.price) || hasAmount(m.laborCost))
+                    ? (Number(m.price) || 0) + (Number(m.laborCost) || 0)
+                    : null;
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-2 px-3">
+                        <td class="py-3 px-3">
                             <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>
                             <div class="text-[10px] text-slate-400">${escapeHtml(m.remark || '-')}</div>
                         </td>
-                        <td class="py-2 px-3">
+                        <td class="py-3 px-3">
                             <div class="font-semibold text-slate-700">${escapeHtml(project ? project.name : '-')}</div>
                             <div class="text-[10px] text-blue-600 font-bold">${escapeHtml(unit ? unit.name : '-')}</div>
                         </td>
-                        <td class="py-2 px-3 text-slate-600">${escapeHtml(m.orderDueDate || '-')}</td>
-                        <td class="py-2 px-3 text-right space-x-1">
+                        <td class="py-3 px-3 text-right">${escapeHtml(formatBaht(m.price))}</td>
+                        <td class="py-3 px-3 text-right">${escapeHtml(formatBaht(m.laborCost))}</td>
+                        <td class="py-3 px-3 text-right font-bold text-slate-800">${escapeHtml(formatBaht(total))}</td>
+                        <td class="py-3 px-3 font-semibold text-slate-700">${escapeHtml(m.arrivalDate || '-')}</td>
+                        <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
                             <button onclick="openEditProcurementModal('${jsArg(m.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
                             <button onclick="deleteProcurementItem('${jsArg(m.id)}')" title="ลบรายการ" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
                 `;
-            }).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">ยังไม่มีรายการที่ของเข้าครบแล้ว</td></tr>';
+            }).join('') || '<tr><td colspan="7" class="py-4 text-center text-slate-400">ยังไม่มีรายการ</td></tr>';
+        }
+
+        // Cloud ต้องมีคอลัมน์ labor_cost / arrival_date ก่อน ถ้ายังไม่มีแล้วฝืนบันทึก การซิงค์ทั้งระบบจะค้าง
+        async function ensureCostColumns() {
+            if (_costColumnsReady) return true;
+            const client = getSupabaseClient();
+            if (!client || !currentUser || currentUser.source === 'local' || _offlineFileMode) return true;
+
+            const { error } = await client.from('procurements').select('labor_cost,arrival_date').limit(1);
+            if (!error) {
+                _costColumnsReady = true;
+                return true;
+            }
+            alert(/labor_cost|arrival_date/.test(error.message || '')
+                ? 'ยังบันทึกไม่ได้: ฐานข้อมูล Cloud ยังไม่มีช่อง "ค่าแรง" และ "วันที่วัสดุเข้าหน้างาน"\n\nให้ผู้ดูแลระบบรันคำสั่ง SQL เพิ่มช่อง (ดูในไฟล์ SETUP-CLOUD.md) ใน Supabase ก่อน แล้วลองใหม่'
+                : 'ยังบันทึกไม่ได้: ตรวจสอบฐานข้อมูล Cloud ไม่สำเร็จ (' + (error.message || 'ไม่ทราบสาเหตุ') + ')');
+            return false;
+        }
+
+        const PROCUREMENT_EXCEL_SHEET = 'ค่าของค่าแรง';
+        const PROCUREMENT_EXCEL_HEADERS = ['รหัสรายการ', 'โครงการ', 'แปลง', 'รายการ', 'ค่าของ (บาท)', 'ค่าแรง (บาท)', 'วันที่วัสดุเข้าหน้างาน', 'หมายเหตุ', 'วันที่ต้องใช้ (อ้างอิง)'];
+
+        function buildProcurementWorkbook(items) {
+            const rows = items.map(m => {
+                const project = projectsData.find(p => p.id === m.projectId);
+                const unit = project?.units?.find(u => u.id === m.unitId);
+                return [
+                    m.id, project?.name || '', unit?.name || '', m.name || '',
+                    hasAmount(m.price) ? Number(m.price) : null,
+                    hasAmount(m.laborCost) ? Number(m.laborCost) : null,
+                    m.arrivalDate || null, m.remark || null, m.requiredDate || null
+                ];
+            });
+            const ws = XLSX.utils.aoa_to_sheet([PROCUREMENT_EXCEL_HEADERS, ...rows]);
+            ws['!cols'] = [18, 24, 12, 52, 14, 14, 22, 40, 20].map(wch => ({ wch }));
+            ws['!autofilter'] = { ref: ws['!ref'] };
+
+            const help = XLSX.utils.aoa_to_sheet([
+                ['วิธีกรอก'],
+                ['1. กรอกเฉพาะ ค่าของ, ค่าแรง, วันที่วัสดุเข้าหน้างาน (แก้หมายเหตุได้)'],
+                ['2. วันที่พิมพ์แบบ วัน/เดือน/ปี เช่น 25/12/2026 หรือ 25/12/2569'],
+                ['3. ช่องที่เว้นว่างไว้ ระบบจะไม่แก้ข้อมูลเดิม (ถ้าต้องการลบค่า ให้แก้ในเว็บ)'],
+                ['4. ห้ามแก้คอลัมน์ รหัสรายการ, โครงการ, แปลง, รายการ ของแถวเดิม'],
+                ['5. เพิ่มรายการใหม่: เว้นรหัสรายการว่าง แล้วใส่ โครงการ, แปลง ให้ตรงกับในเว็บ และชื่อรายการ'],
+                ['6. บันทึกไฟล์ แล้วกดปุ่ม "นำเข้า Excel" ในหน้าเว็บ']
+            ]);
+            help['!cols'] = [{ wch: 90 }];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, PROCUREMENT_EXCEL_SHEET);
+            XLSX.utils.book_append_sheet(wb, help, 'วิธีกรอก');
+            return wb;
+        }
+
+        function exportProcurementsToExcel() {
+            const items = getProcurementsForView();
+            if (items.length === 0) {
+                showNotification('ยังไม่มีรายการให้ดาวน์โหลด', 'amber');
+                return;
+            }
+            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
+            const projectName = projectsData.find(p => p.id === filterProjId)?.name || 'ทุกโครงการ';
+            XLSX.writeFile(buildProcurementWorkbook(items), `ค่าของค่าแรง-${projectName.replace(/[\\/:*?"<>|]/g, '-')}.xlsx`);
+        }
+
+        // ช่องตัวเลขใน Excel -> { empty } | { value } | { bad }
+        function parseCostCell(v) {
+            if (typeof v === 'number') return v >= 0 ? { value: v } : { bad: true };
+            const text = String(v ?? '').replace(/[,\s฿]|บาท/g, '');
+            if (text === '' || text === '-') return { empty: true };
+            const n = Number(text);
+            return Number.isFinite(n) && n >= 0 ? { value: n } : { bad: true };
+        }
+
+        // ช่องวันที่ใน Excel (วันที่จริง, 2026-12-25, 25/12/2026, ปี พ.ศ.) -> { empty } | { value: 'YYYY-MM-DD' } | { bad }
+        function parseDateCell(v) {
+            let y, m, day;
+            if (typeof v === 'number') {
+                const parsed = XLSX.SSF.parse_date_code(v);
+                if (!parsed) return { bad: true };
+                ({ y, m, d: day } = parsed);
+            } else {
+                const text = String(v ?? '').trim();
+                if (text === '' || text === '-') return { empty: true };
+                let match;
+                if ((match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [y, m, day] = match.slice(1).map(Number);
+                else if ((match = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) [day, m, y] = match.slice(1).map(Number);
+                else return { bad: true };
+            }
+            if (y > 2400) y -= 543;
+            const check = new Date(Date.UTC(y, m - 1, day));
+            if (y < 2000 || y > 2100 || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== day) return { bad: true };
+            return { value: check.toISOString().slice(0, 10) };
+        }
+
+        // เทียบแถวใน Excel กับข้อมูลในระบบ คืนรายการที่จะแก้/เพิ่ม/ข้าม โดยยังไม่แตะข้อมูลจริง
+        function planProcurementImport(rows) {
+            const norm = v => String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+            const cell = (row, header) => {
+                const key = Object.keys(row).find(k => k.replace(/\s+/g, '').startsWith(header));
+                return key === undefined ? '' : row[key];
+            };
+            const updates = new Map();   // id -> ค่าที่จะเปลี่ยน
+            const additions = new Map(); // โครงการ|แปลง|รายการ -> รายการใหม่
+            const problems = [];
+
+            rows.forEach((row, idx) => {
+                const line = idx + 2;
+                const id = String(cell(row, 'รหัสรายการ')).trim();
+                const name = String(cell(row, 'รายการ')).trim();
+                if (!id && !name) return;
+
+                const costs = { price: parseCostCell(cell(row, 'ค่าของ')), laborCost: parseCostCell(cell(row, 'ค่าแรง')) };
+                const arrival = parseDateCell(cell(row, 'วันที่วัสดุเข้า'));
+                const remark = String(cell(row, 'หมายเหตุ')).trim();
+                if (costs.price.bad) problems.push(`แถว ${line}: ค่าของไม่ใช่ตัวเลข`);
+                if (costs.laborCost.bad) problems.push(`แถว ${line}: ค่าแรงไม่ใช่ตัวเลข`);
+                if (arrival.bad) problems.push(`แถว ${line}: อ่านวันที่วัสดุเข้าไม่ได้`);
+
+                const values = {};
+                if (costs.price.value !== undefined) values.price = costs.price.value;
+                if (costs.laborCost.value !== undefined) values.laborCost = costs.laborCost.value;
+                if (arrival.value) values.arrivalDate = arrival.value;
+                if (remark) values.remark = remark;
+
+                let item = procurementsData.find(m => m.id === id);
+                // รหัสตรงแต่ชื่อไม่ตรง = น่าจะก๊อปแถวไปทำรายการใหม่ ห้ามเขียนทับรายการเดิม
+                if (item && name && norm(item.name) !== norm(name)) item = undefined;
+
+                // แถวจากไฟล์เก่าของรายการที่ถูกลบไปแล้วและไม่ได้กรอกอะไร ห้ามสร้างกลับขึ้นมา
+                if (!item && id && !procurementsData.some(m => m.id === id) && Object.keys(values).length === 0) return;
+
+                let project, unit;
+                if (!item) {
+                    project = projectsData.find(p => norm(p.name) === norm(cell(row, 'โครงการ')));
+                    unit = project?.units?.find(u => norm(u.name) === norm(cell(row, 'แปลง')));
+                    if (!project || !unit || !name) {
+                        problems.push(`แถว ${line}: ข้ามทั้งแถว (ไม่พบโครงการ/แปลง หรือไม่มีชื่อรายการ)`);
+                        return;
+                    }
+                    item = procurementsData.find(m => m.projectId === project.id && m.unitId === unit.id && norm(m.name) === norm(name));
+                }
+
+                if (item) {
+                    const changes = {};
+                    Object.entries(values).forEach(([field, value]) => {
+                        const current = item[field];
+                        const same = typeof value === 'number' ? hasAmount(current) && Number(current) === value : (current || '') === value;
+                        if (!same) changes[field] = value;
+                    });
+                    if (Object.keys(changes).length > 0) updates.set(item.id, { ...updates.get(item.id), ...changes });
+                } else {
+                    additions.set(`${project.id}|${unit.id}|${norm(name)}`, { projectId: project.id, unitId: unit.id, name, ...values });
+                }
+            });
+
+            return { updates, additions: [...additions.values()], problems };
+        }
+
+        function importProcurementsFromExcel(event) {
+            const input = event.target;
+            const file = input.files[0];
+            if (!file) return;
+            if (!currentUser || currentUser.role !== 'ADMIN') {
+                showNotification('เฉพาะ ADMIN เท่านั้นที่นำเข้าข้อมูลจาก Excel ได้', 'rose');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const sheet = workbook.Sheets[PROCUREMENT_EXCEL_SHEET] || workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    const { updates, additions, problems } = planProcurementImport(rows);
+
+                    const problemText = problems.length
+                        ? `\n\nมีปัญหา ${problems.length} จุด (ช่องนั้นจะไม่ถูกนำเข้า):\n${problems.slice(0, 10).join('\n')}${problems.length > 10 ? '\n...' : ''}`
+                        : '';
+                    if (updates.size === 0 && additions.length === 0) {
+                        alert('ไม่มีข้อมูลใหม่ให้นำเข้า' + problemText);
+                        return;
+                    }
+                    if (!confirm(`จะแก้ไข ${updates.size} รายการ และเพิ่มใหม่ ${additions.length} รายการ ยืนยันหรือไม่?${problemText}`)) return;
+
+                    const touchesNewColumns = [...updates.values(), ...additions].some(v => v.laborCost !== undefined || v.arrivalDate !== undefined);
+                    if (touchesNewColumns && !(await ensureCostColumns())) return;
+
+                    updates.forEach((changes, id) => {
+                        const item = procurementsData.find(m => m.id === id);
+                        if (item) Object.assign(item, changes);
+                    });
+                    additions.forEach((add, idx) => {
+                        procurementsData.push({
+                            id: `MAT-${Date.now()}-${idx}`,
+                            leadDays: 0,
+                            orderDueDate: '',
+                            requiredDate: '',
+                            status: 'pending',
+                            remark: '',
+                            ...add
+                        });
+                    });
+
+                    saveDataToDatabase();
+                    refreshAllViews();
+                    showNotification(`นำเข้าสำเร็จ แก้ไข ${updates.size} รายการ เพิ่มใหม่ ${additions.length} รายการ`);
+                } catch (err) {
+                    console.error('Excel import error:', err);
+                    showNotification('เกิดข้อผิดพลาดในการอ่านไฟล์ Excel กรุณาตรวจสอบไฟล์', 'rose');
+                } finally {
+                    input.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
         // หน้าสรุปวัสดุ/ผู้รับเหมา ระดับโครงการ (BY SUB / BY OWNER) — คนละชุดข้อมูลกับแผนสั่งซื้อวัสดุรายแปลง
@@ -9464,7 +9599,9 @@
         }
 
         function openAddProcurementModal() {
-            document.getElementById('procurement-form-title').textContent = 'สั่งซื้อวัสดุ / อุปกรณ์ใหม่';
+            document.getElementById('procurement-form-title').textContent = 'เพิ่มรายการ';
+            document.getElementById('procurement-labor-input').value = '';
+            document.getElementById('procurement-arrival-date-input').value = '';
             document.getElementById('procurement-form-id').value = '';
             document.getElementById('procurement-name-input').value = '';
             document.getElementById('procurement-brand-input').value = '';
@@ -9483,33 +9620,14 @@
             openModal('procurement-form-modal');
         }
 
-        // ติ๊กเช็คสถานะสั่งซื้อ/ของเข้า ได้เลยจากตาราง ไม่ต้องเปิดหน้าแก้ไข
-        function toggleProcurementStage(id, stage) {
-            const item = procurementsData.find(m => m.id === id);
-            if (!item) return;
-
-            if (stage === 'ordered') {
-                if (item.status === 'delivered') {
-                    showNotification('ของถึงหน้างานแล้ว ต้องยกเลิก "ของเข้าแล้ว" ก่อน ถึงจะยกเลิกสั่งซื้อได้', 'amber');
-                    renderProcurementsTable();
-                    return;
-                }
-                item.status = item.status === 'pending' ? 'ordered' : 'pending';
-            } else if (stage === 'delivered') {
-                item.status = item.status === 'delivered' ? 'ordered' : 'delivered';
-            }
-
-            saveDataToDatabase();
-            refreshAllViews();
-            showNotification(`อัปเดตสถานะ ${item.name} เรียบร้อยแล้ว`);
-        }
-
         function openEditProcurementModal(id) {
             const item = procurementsData.find(m => m.id === id);
             if (!item) return;
             populateProjectSelects();
 
-            document.getElementById('procurement-form-title').textContent = 'แก้ไขรายการสั่งซื้อวัสดุ';
+            document.getElementById('procurement-form-title').textContent = 'แก้ไขรายการ';
+            document.getElementById('procurement-labor-input').value = item.laborCost ?? '';
+            document.getElementById('procurement-arrival-date-input').value = item.arrivalDate || '';
             document.getElementById('procurement-form-id').value = item.id;
             document.getElementById('procurement-project-select').value = item.projectId;
             onProcurementProjectChange();
@@ -9519,7 +9637,7 @@
             document.getElementById('procurement-brand-input').value = item.brand || '';
             document.getElementById('procurement-model-input').value = item.model || '';
             document.getElementById('procurement-spec-input').value = item.spec || '';
-            document.getElementById('procurement-price-input').value = item.price || '';
+            document.getElementById('procurement-price-input').value = item.price ?? '';
             document.getElementById('procurement-supplier-input').value = item.supplier || '';
             populateMaterialTypeSelect(item.materialType || '');
             document.getElementById('procurement-lead-days-input').value = item.leadDays || 25;
@@ -9532,7 +9650,7 @@
             openModal('procurement-form-modal');
         }
 
-        function saveProcurementFormData() {
+        async function saveProcurementFormData() {
             const id = document.getElementById('procurement-form-id').value;
             const projId = document.getElementById('procurement-project-select').value;
             const unitId = document.getElementById('procurement-unit-select').value;
@@ -9549,11 +9667,15 @@
             const requiredDate = document.getElementById('procurement-required-date-input').value;
             const status = document.getElementById('procurement-status-select').value;
             const remark = document.getElementById('procurement-remark-input').value.trim();
+            const laborInput = document.getElementById('procurement-labor-input').value;
+            const laborCost = laborInput !== '' ? parseFloat(laborInput) : null;
+            const arrivalDate = document.getElementById('procurement-arrival-date-input').value;
 
             if (!name || !projId || !unitId) {
                 showNotification('กรุณาระบุโครงการ แปลงบ้าน และรายการวัสดุ', 'rose');
                 return;
             }
+            if ((laborCost !== null || arrivalDate) && !(await ensureCostColumns())) return;
 
             if (id) {
                 const item = procurementsData.find(m => m.id === id);
@@ -9572,8 +9694,10 @@
                     item.requiredDate = requiredDate;
                     item.status = status;
                     item.remark = remark;
+                    if (laborCost !== null || item.laborCost !== undefined) item.laborCost = laborCost;
+                    if (arrivalDate || item.arrivalDate !== undefined) item.arrivalDate = arrivalDate;
                 }
-                showNotification('แก้ไขรายการสั่งซื้อวัสดุเรียบร้อย');
+                showNotification('แก้ไขรายการเรียบร้อย');
             } else {
                 procurementsData.push({
                     id: `MAT-${Date.now().toString().slice(-4)}`,
@@ -9590,9 +9714,11 @@
                     orderDueDate: orderDueDate,
                     requiredDate: requiredDate,
                     status: status,
-                    remark: remark
+                    remark: remark,
+                    ...(laborCost !== null ? { laborCost } : {}),
+                    ...(arrivalDate ? { arrivalDate } : {})
                 });
-                showNotification('เพิ่มรายการสั่งซื้อวัสดุใหม่เรียบร้อย');
+                showNotification('เพิ่มรายการใหม่เรียบร้อย');
             }
 
             saveDataToDatabase();
