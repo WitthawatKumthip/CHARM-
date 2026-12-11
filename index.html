@@ -938,6 +938,7 @@
                         <thead>
                             <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-100 uppercase">
                                 <th class="py-3 px-3">รายการ</th>
+                                <th class="py-3 px-3">สเปควัสดุ / สั่งซื้อจาก</th>
                                 <th class="py-3 px-3 text-right">ค่าของ / หลัง</th>
                                 <th class="py-3 px-3 text-right">ค่าแรง / หลัง</th>
                                 <th class="py-3 px-3 text-right">รวม / หลัง</th>
@@ -1944,6 +1945,14 @@
                     <label class="block font-semibold text-slate-600 mb-1">รายการ *</label>
                     <input type="text" id="project-cost-name" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-slate-100">
                 </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">สเปควัสดุ</label>
+                    <textarea id="project-cost-spec" rows="3" placeholder="เช่น กระเบื้องพื้น 60x60 ซม. สีเทา เกรด A" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">สั่งซื้อจาก (ร้าน / ผู้จำหน่าย)</label>
+                    <input type="text" id="project-cost-supplier" placeholder="ชื่อร้าน เบอร์โทร หรือผู้ติดต่อ" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">ค่าของ / หลัง (บาท)</label>
@@ -2403,6 +2412,8 @@
                         price: c.price ?? null,
                         laborCost: c.laborCost ?? null,
                         arrivalDate: s(c.arrivalDate),
+                        spec: s(c.spec),
+                        supplier: s(c.supplier),
                         remark: s(c.remark)
                     }
                 }),
@@ -4584,6 +4595,7 @@
 
             addSheet(projectCostsData.map(c => ({
                 'โครงการ': projectNameMap.get(c.projectId) || c.projectId, 'รายการ': c.name || '',
+                'สเปควัสดุ': c.spec || '', 'สั่งซื้อจาก': c.supplier || '',
                 'ค่าของ/หลัง': c.price ?? '', 'ค่าแรง/หลัง': c.laborCost ?? '',
                 'วันที่วัสดุเข้าหน้างาน': c.arrivalDate || '', 'หมายเหตุ': c.remark || ''
             })), 'ค่าของค่าแรง');
@@ -8959,7 +8971,7 @@
                 const id = projectCostId(project.id, name);
                 const entry = savedById.get(id);
                 savedById.delete(id);
-                return { price: null, laborCost: null, arrivalDate: '', remark: '', ...entry, id, projectId: project.id, name, isStandard: true };
+                return { price: null, laborCost: null, arrivalDate: '', remark: '', spec: '', supplier: '', ...entry, id, projectId: project.id, name, isStandard: true };
             });
             const custom = [...savedById.values()]
                 .sort((a, b) => String(a.name).localeCompare(String(b.name), 'th', { numeric: true }))
@@ -8977,7 +8989,7 @@
             const id = projectCostId(projectId, name);
             let entry = projectCostsData.find(c => c.id === id);
             if (!entry) {
-                entry = { id, projectId, name, price: null, laborCost: null, arrivalDate: '', remark: '' };
+                entry = { id, projectId, name, price: null, laborCost: null, arrivalDate: '', remark: '', spec: '', supplier: '' };
                 projectCostsData.push(entry);
             }
             Object.assign(entry, changes);
@@ -9020,7 +9032,7 @@
                 const perHouse = summarizeCosts(rows);
                 const header = `
                     <tr class="bg-blue-50/60 font-bold text-slate-800">
-                        <td class="py-2.5 px-3">${escapeHtml(project.name)} <span class="text-[10px] text-blue-600">(${count} หลัง)</span></td>
+                        <td class="py-2.5 px-3" colspan="2">${escapeHtml(project.name)} <span class="text-[10px] text-blue-600">(${count} หลัง)</span></td>
                         <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.price)}</td>
                         <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.labor)}</td>
                         <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.price + perHouse.labor)}</td>
@@ -9035,9 +9047,13 @@
                     const canDelete = projectCostsData.some(c => c.id === r.id);
                     return `
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="py-2.5 px-3">
+                            <td class="py-2.5 px-3 min-w-[220px]">
                                 <div class="font-semibold text-slate-800">${escapeHtml(r.name)}</div>
                                 <div class="text-[10px] text-slate-400">${escapeHtml(r.remark || '')}</div>
+                            </td>
+                            <td class="py-2.5 px-3 min-w-[180px]">
+                                <div class="text-slate-700 whitespace-pre-line">${escapeHtml(r.spec || '-')}</div>
+                                ${r.supplier ? `<div class="text-[10px] text-blue-600 font-semibold mt-0.5"><i class="fa-solid fa-store"></i> ${escapeHtml(r.supplier)}</div>` : ''}
                             </td>
                             <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(r.price))}</td>
                             <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(r.laborCost))}</td>
@@ -9051,7 +9067,7 @@
                         </tr>
                     `;
                 }).join('');
-            }).join('') || '<tr><td colspan="7" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
+            }).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
         }
 
         // เปิดฟอร์ม: ไม่ส่งอะไรมา = เพิ่มรายการใหม่, ส่ง projectId + id = แก้แถวนั้น
@@ -9071,6 +9087,8 @@
             document.getElementById('project-cost-price').value = row?.price ?? '';
             document.getElementById('project-cost-labor').value = row?.laborCost ?? '';
             document.getElementById('project-cost-arrival').value = row?.arrivalDate || '';
+            document.getElementById('project-cost-spec').value = row?.spec || '';
+            document.getElementById('project-cost-supplier').value = row?.supplier || '';
             document.getElementById('project-cost-remark').value = row?.remark || '';
             openModal('project-cost-modal');
         }
@@ -9097,6 +9115,8 @@
                 price: toAmount('project-cost-price'),
                 laborCost: toAmount('project-cost-labor'),
                 arrivalDate: document.getElementById('project-cost-arrival').value,
+                spec: document.getElementById('project-cost-spec').value.trim(),
+                supplier: document.getElementById('project-cost-supplier').value.trim(),
                 remark: document.getElementById('project-cost-remark').value.trim()
             });
             saveDataToDatabase();
@@ -9121,7 +9141,7 @@
         }
 
         const PROJECT_COST_SHEET = 'ค่าของค่าแรง';
-        const PROJECT_COST_HEADERS = ['โครงการ', 'รายการ', 'ค่าของ/หลัง (บาท)', 'ค่าแรง/หลัง (บาท)', 'วันที่วัสดุเข้าหน้างาน', 'หมายเหตุ', 'จำนวนหลัง', 'รวมทั้งโครงการ (บาท)'];
+        const PROJECT_COST_HEADERS = ['โครงการ', 'รายการ', 'สเปควัสดุ', 'สั่งซื้อจาก', 'ค่าของ/หลัง (บาท)', 'ค่าแรง/หลัง (บาท)', 'วันที่วัสดุเข้าหน้างาน', 'หมายเหตุ', 'จำนวนหลัง', 'รวมทั้งโครงการ (บาท)'];
 
         function buildProjectCostWorkbook(projects) {
             const rows = [];
@@ -9129,20 +9149,20 @@
                 const line = rows.length + 2;
                 const total = ((Number(r.price) || 0) + (Number(r.laborCost) || 0)) * getHouseCount(p);
                 rows.push([
-                    p.name, r.name,
+                    p.name, r.name, r.spec || null, r.supplier || null,
                     hasAmount(r.price) ? Number(r.price) : null,
                     hasAmount(r.laborCost) ? Number(r.laborCost) : null,
                     r.arrivalDate || null, r.remark || null, getHouseCount(p),
-                    { t: 'n', v: total, f: `(N(C${line})+N(D${line}))*G${line}` }
+                    { t: 'n', v: total, f: `(N(E${line})+N(F${line}))*I${line}` }
                 ]);
             }));
             const ws = XLSX.utils.aoa_to_sheet([PROJECT_COST_HEADERS, ...rows]);
-            ws['!cols'] = [24, 54, 18, 18, 22, 30, 12, 22].map(wch => ({ wch }));
+            ws['!cols'] = [24, 54, 44, 28, 18, 18, 22, 30, 12, 22].map(wch => ({ wch }));
             ws['!autofilter'] = { ref: ws['!ref'] };
 
             const help = XLSX.utils.aoa_to_sheet([
                 ['วิธีกรอก'],
-                ['1. กรอก ค่าของ และ ค่าแรง เป็นราคาต่อ 1 หลัง (ใช้เท่ากันทั้งโครงการ)'],
+                ['1. กรอก สเปควัสดุ และ สั่งซื้อจาก ส่วน ค่าของ และ ค่าแรง กรอกเป็นราคาต่อ 1 หลัง (ใช้เท่ากันทั้งโครงการ)'],
                 ['2. วันที่พิมพ์แบบ วัน/เดือน/ปี เช่น 25/12/2026 หรือ 25/12/2569'],
                 ['3. ช่องที่เว้นว่างไว้ ระบบจะไม่แก้ข้อมูลเดิม (ถ้าต้องการลบค่า ให้แก้ในเว็บ)'],
                 ['4. ห้ามแก้คอลัมน์ โครงการ และ รายการ ของแถวเดิม ส่วน 2 คอลัมน์ขวาสุดไม่ต้องกรอก'],
@@ -9222,6 +9242,8 @@
                 const labor = parseCostCell(cell(row, 'ค่าแรง'));
                 const arrival = parseDateCell(cell(row, 'วันที่วัสดุเข้า'));
                 const remark = String(cell(row, 'หมายเหตุ')).trim();
+                const spec = String(cell(row, 'สเปค')).trim();
+                const supplier = String(cell(row, 'สั่งซื้อจาก')).trim();
                 if (price.bad) problems.push(`แถว ${line}: ค่าของไม่ใช่ตัวเลข`);
                 if (labor.bad) problems.push(`แถว ${line}: ค่าแรงไม่ใช่ตัวเลข`);
                 if (arrival.bad) problems.push(`แถว ${line}: อ่านวันที่วัสดุเข้าไม่ได้`);
@@ -9232,6 +9254,8 @@
                 if (labor.value !== undefined && !(hasAmount(current?.laborCost) && Number(current.laborCost) === labor.value)) changes.laborCost = labor.value;
                 if (arrival.value && current?.arrivalDate !== arrival.value) changes.arrivalDate = arrival.value;
                 if (remark && current?.remark !== remark) changes.remark = remark;
+                if (spec && current?.spec !== spec) changes.spec = spec;
+                if (supplier && current?.supplier !== supplier) changes.supplier = supplier;
                 if (current && Object.keys(changes).length === 0) return;
 
                 const targetName = current ? current.name : name;
@@ -9368,12 +9392,12 @@
                                             <td class="py-2.5 px-3">${escapeHtml(m.brand || '-')}</td>
                                             <td class="py-2.5 px-3">${escapeHtml(m.responsible || '-')}</td>
                                             <td class="py-2.5 px-3 text-rose-600">${escapeHtml(m.note || '')}</td>
-                                            <td class="py-2.5 px-3">
+                                            <td class="py-2.5 px-3 min-w-[220px]">
                                                 ${m.dueDate
                                                     ? `<span class="${overdue ? 'text-rose-600 font-bold' : 'text-slate-500'}">${escapeHtml(m.dueDate)}${overdue ? ' (เลยกำหนด)' : ''}</span>`
                                                     : '<span class="text-slate-300">-</span>'}
                                             </td>
-                                            <td class="py-2.5 px-3">
+                                            <td class="py-2.5 px-3 min-w-[220px]">
                                                 ${linkedIssue
                                                     ? `<button onclick="switchTab('issues')" title="${escapeHtml(linkedIssue.title)}" class="text-blue-600 hover:underline text-[11px] font-semibold truncate max-w-[120px] inline-block align-bottom"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${escapeHtml(linkedIssue.title)}</button>`
                                                     : '<span class="text-slate-300">-</span>'}
