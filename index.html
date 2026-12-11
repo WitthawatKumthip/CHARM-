@@ -868,7 +868,7 @@
             </div>
         </div>
 
-        <!-- VIEW 6: ค่าของ ค่าแรง และวันที่วัสดุเข้าหน้างาน (ต่อโครงการ คิดเป็นราคาต่อหลัง) -->
+        <!-- VIEW 6: งบต่อโครงการ = ค่าแรงเหมา (ต่องานเหมา) + ค่าวัสดุ (ต่อรายการ) คิดต่อ 1 หลัง -->
         <div id="view-procurement" class="hidden space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
@@ -882,16 +882,7 @@
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าของรวม (บาท)</span>
-                        <div id="stat-material-cost" class="text-2xl font-bold text-amber-600 mt-1">0</div>
-                    </div>
-                    <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-box"></i>
-                    </div>
-                </div>
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
-                    <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าแรงรวม (บาท)</span>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าแรงเหมารวม (บาท)</span>
                         <div id="stat-labor-cost" class="text-2xl font-bold text-rose-600 mt-1">0</div>
                     </div>
                     <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-lg">
@@ -900,7 +891,16 @@
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าของ + ค่าแรง (บาท)</span>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">ค่าวัสดุรวม (บาท)</span>
+                        <div id="stat-material-cost" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-box"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase">งบรวม (บาท)</span>
                         <div id="stat-grand-cost" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
                     </div>
                     <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg">
@@ -912,12 +912,12 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
                 <div class="flex flex-col md:flex-row justify-between md:items-center gap-3">
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm">รายการค่าของค่าแรงและวันที่วัสดุเข้าหน้างาน</h3>
-                        <p class="text-xs text-slate-500">กรอกราคาต่อ 1 หลัง ระบบคูณจำนวนหลังของโครงการให้</p>
+                        <h3 class="font-bold text-slate-800 text-sm">สรุปงบต่อหลัง</h3>
+                        <p class="text-xs text-slate-500">งบต่อหลัง = ค่าแรงเหมา + ค่าวัสดุ แล้วคูณจำนวนหลังของโครงการ</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="procurement-project-filter" onchange="renderProcurementsTable()" class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500"></select>
-                        <button onclick="exportProjectCostsToExcel()" title="ดาวน์โหลดรายการตามโครงการที่เลือกเป็นไฟล์ Excel" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
+                        <button onclick="exportProjectCostsToExcel()" title="ดาวน์โหลดตามโครงการที่เลือกเป็นไฟล์ Excel" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
                             <i class="fa-solid fa-file-arrow-down"></i>
                             <span>ดาวน์โหลด Excel</span>
                         </button>
@@ -926,13 +926,64 @@
                             <i class="fa-solid fa-file-arrow-up"></i>
                             <span>นำเข้า Excel</span>
                         </button>
-                        <button onclick="openProjectCostModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>+ เพิ่มหัวข้อ</span>
-                        </button>
                     </div>
                 </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-100 uppercase">
+                                <th class="py-3 px-3">โครงการ</th>
+                                <th class="py-3 px-3 text-right">จำนวนหลัง</th>
+                                <th class="py-3 px-3 text-right">ค่าแรงเหมา / หลัง</th>
+                                <th class="py-3 px-3 text-right">ค่าวัสดุ / หลัง</th>
+                                <th class="py-3 px-3 text-right">งบ / หลัง</th>
+                                <th class="py-3 px-3 text-right">งบทั้งโครงการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cost-summary-body" class="text-xs divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
 
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+                <div class="flex flex-col md:flex-row justify-between md:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-helmet-safety text-rose-500 mr-1"></i> 1. ค่าแรงเหมา (ต่อหลัง)</h3>
+                        <p class="text-xs text-slate-500">1 แถว = 1 งานเหมา เขียนขอบเขตว่ารวมงานอะไร ไม่ต้องแบ่งราคาย่อย</p>
+                    </div>
+                    <button onclick="openLaborModal()" class="self-start bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>+ เพิ่มงานเหมา</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-100 uppercase">
+                                <th class="py-3 px-3">งานเหมา</th>
+                                <th class="py-3 px-3">ผู้รับเหมา</th>
+                                <th class="py-3 px-3">ขอบเขตงานที่รวมในราคา</th>
+                                <th class="py-3 px-3 text-right">ค่าแรง / หลัง</th>
+                                <th class="py-3 px-3 text-right">รวมทั้งโครงการ</th>
+                                <th class="py-3 px-3 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="labor-table-body" class="text-xs divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+                <div class="flex flex-col md:flex-row justify-between md:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-box text-amber-500 mr-1"></i> 2. ค่าวัสดุ (ต่อหลัง)</h3>
+                        <p class="text-xs text-slate-500">สเปค ยี่ห้อ/ร้าน ราคา และวันที่วัสดุเข้าหน้างาน — ถ้าช่างเหมารวมวัสดุแล้ว ให้เว้นราคาไว้</p>
+                    </div>
+                    <button onclick="openProjectCostModal()" class="self-start bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center space-x-1">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>+ เพิ่มหัวข้อวัสดุ</span>
+                    </button>
+                </div>
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -940,8 +991,6 @@
                                 <th class="py-3 px-3">รายการ</th>
                                 <th class="py-3 px-3">สเปควัสดุ / ยี่ห้อ-ร้าน</th>
                                 <th class="py-3 px-3 text-right">ค่าของ / หลัง</th>
-                                <th class="py-3 px-3 text-right">ค่าแรง / หลัง</th>
-                                <th class="py-3 px-3 text-right">รวม / หลัง</th>
                                 <th class="py-3 px-3 text-right">รวมทั้งโครงการ</th>
                                 <th class="py-3 px-3">วันที่วัสดุเข้าหน้างาน</th>
                                 <th class="py-3 px-3 text-right">จัดการ</th>
@@ -1930,6 +1979,45 @@
         </div>
     </div>
 
+    <div id="labor-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 id="labor-title" class="font-bold text-slate-800 text-sm">ค่าแรงเหมา</h3>
+                <button onclick="closeModal('labor-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">โครงการ *</label>
+                    <select id="labor-project" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">งานเหมา *</label>
+                    <input type="text" id="labor-name" placeholder="เช่น เหมางานประปา" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-slate-100">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ผู้รับเหมา</label>
+                    <input type="text" id="labor-contractor" placeholder="ชื่อช่าง / ผู้รับเหมา เบอร์โทร" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ขอบเขตงานที่รวมในราคา</label>
+                    <textarea id="labor-scope" rows="4" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ค่าแรงเหมา / หลัง (บาท)</label>
+                    <input type="number" id="labor-cost" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">หมายเหตุ</label>
+                    <textarea id="labor-remark" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                <button onclick="closeModal('labor-modal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-medium">ยกเลิก</button>
+                <button onclick="saveLaborForm()" class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-sm">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
     <div id="project-cost-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -1953,15 +2041,9 @@
                     <label class="block font-semibold text-slate-600 mb-1">สั่งซื้อจาก / ยี่ห้อ</label>
                     <input type="text" id="project-cost-supplier" placeholder="ชื่อร้าน เบอร์โทร หรือผู้ติดต่อ" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">ค่าของ / หลัง (บาท)</label>
-                        <input type="number" id="project-cost-price" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">ค่าแรง / หลัง (บาท)</label>
-                        <input type="number" id="project-cost-labor" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ค่าของ / หลัง (บาท)</label>
+                    <input type="number" id="project-cost-price" min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1">วันที่วัสดุเข้าหน้างาน</label>
@@ -2416,6 +2498,7 @@
                         supplier: s(c.supplier),
                         parent: s(c.parent),
                         hidden: !!c.hidden,
+                        kind: s(c.kind),
                         remark: s(c.remark)
                     }
                 }),
@@ -4595,12 +4678,16 @@
                 'สถานะ': m.status || '', 'หมายเหตุ': m.remark || ''
             })), 'แผนสั่งซื้อวัสดุ');
 
-            addSheet(projectCostsData.map(c => ({
+            addSheet(projectCostsData.filter(c => c.kind === 'labor').map(c => ({
+                'โครงการ': projectNameMap.get(c.projectId) || c.projectId, 'งานเหมา': c.name || '',
+                'ผู้รับเหมา': c.supplier || '', 'ขอบเขตงาน': c.spec || '',
+                'ค่าแรง/หลัง': c.laborCost ?? '', 'หมายเหตุ': c.remark || ''
+            })), 'ค่าแรงเหมา');
+            addSheet(projectCostsData.filter(c => c.kind !== 'labor').map(c => ({
                 'โครงการ': projectNameMap.get(c.projectId) || c.projectId, 'รายการ': c.parent || c.name || '', 'ข้อย่อย': c.parent ? c.name : '',
-                'สเปควัสดุ': c.spec || '', 'สั่งซื้อจาก': c.supplier || '',
-                'ค่าของ/หลัง': c.price ?? '', 'ค่าแรง/หลัง': c.laborCost ?? '',
+                'สเปควัสดุ': c.spec || '', 'สั่งซื้อจาก': c.supplier || '', 'ค่าของ/หลัง': c.price ?? '',
                 'วันที่วัสดุเข้าหน้างาน': c.arrivalDate || '', 'หมายเหตุ': c.remark || ''
-            })), 'ค่าของค่าแรง');
+            })), 'ค่าวัสดุ');
 
             // 5) สรุปวัสดุ/ผู้รับเหมา
             addSheet(materialSpecsData.map(m => ({
@@ -8958,8 +9045,8 @@
             }
         }
 
-        // ===== ค่าของ ค่าแรง และวันที่วัสดุเข้าหน้างาน: หัวข้อวัสดุ + ข้อย่อย ต่อโครงการ ราคาคิดต่อ 1 หลัง =====
-        // ข้อย่อยเริ่มต้นของแต่ละหัวข้อ — ชื่อที่ตรงกับหน้า "สรุปวัสดุ/ผู้รับเหมา" จะดึงยี่ห้อมาแสดงให้
+        // ===== งบต่อโครงการ = ค่าแรงเหมา (1 แถวต่องานเหมา) + ค่าวัสดุ (หัวข้อ + ข้อย่อย) ราคาคิดต่อ 1 หลัง =====
+        // ข้อย่อยวัสดุเริ่มต้นของแต่ละหัวข้อ — ชื่อที่ตรงกับหน้า "สรุปวัสดุ/ผู้รับเหมา" จะดึงยี่ห้อมาแสดงให้
         const DEFAULT_COST_SUBITEMS = {
             [defaultMasterMaterials[0]]: ['ท่อไฟฟ้าใต้ดิน', 'ท่อน้ำใต้ดิน', 'บ่อพัก', 'ถังบำบัดน้ำเสีย', 'ถังดักไขมัน', 'ท่อใยหิน'],
             [defaultMasterMaterials[1]]: ['โครงหลังคา+มุงหลังคา', 'เชิงชาย', 'บัวปูน'],
@@ -8973,6 +9060,21 @@
             [defaultMasterMaterials[9]]: ['พื้นหน้าบ้าน', 'พื้นหลังบ้าน']
         };
 
+        // งานเหมาเริ่มต้น [ชื่อ, ขอบเขตตัวอย่าง] — แก้ ลบ หรือเพิ่มได้แยกตามโครงการ
+        const DEFAULT_LABOR_CONTRACTS = [
+            ['เหมางานประปา', 'เดินท่อประปาใต้ดิน, ติดตั้งถังบำบัดและถังดักไขมัน, เดินท่อในบ้าน, ติดตั้งสุขภัณฑ์'],
+            ['เหมางานไฟฟ้า', 'ระบบไฟฟ้าใต้ดิน, เดินสาย, ติดตั้งตู้ไฟ ดวงโคม สวิตซ์ ปลั๊ก'],
+            ['เหมางานหลังคา', 'โครงหลังคา มุงหลังคา เชิงชาย'],
+            ['เหมางานบัวปูน', 'บัว ค.ส.ล. ตกแต่ง'],
+            ['เหมางานกระเบื้อง / SPC', 'ปูกระเบื้องพื้น ผนัง, พื้น SPC, บันได, บัวพื้น'],
+            ['เหมางานสี', 'สกิมโค้ด, สีรองพื้น, สี Texture, สีจริง'],
+            ['เหมางานฝ้าเพดาน', 'โครงคร่าวและแผ่นฝ้า'],
+            ['เหมางานวงกบ-ประตู-อลูมิเนียม', 'ติดตั้งวงกบ บานประตู ลูกบิด งานอลูมิเนียม'],
+            ['เหมางานที่จอดรถ / รั้ว', 'ประตูที่จอดรถ, หลังคาที่จอดรถ, ประตูรั้วหน้าบ้าน'],
+            ['เหมางานเทพื้น', 'เทพื้นหน้าบ้าน หลังบ้าน']
+        ];
+        const LABOR_GROUP = '#labor'; // ใช้สร้างรหัสงานเหมา ไม่ให้ชนกับหัวข้อวัสดุชื่อเดียวกัน
+
         function hasAmount(v) { return v !== null && v !== undefined && v !== ''; }
         function formatBaht(v) { return hasAmount(v) ? Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) : '-'; }
         function normCostText(v) { return String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -8981,9 +9083,11 @@
         }
         function getHouseCount(project) { return (project.units || []).length; }
 
-        // เรียงเป็น หัวข้อ -> ข้อย่อยของหัวข้อนั้น -> หัวข้อถัดไป (แถวที่ยังไม่เคยกรอกจะไม่ถูกบันทึก)
+        // แถววัสดุ: หัวข้อ -> ข้อย่อยของหัวข้อนั้น -> หัวข้อถัดไป (แถวที่ยังไม่เคยกรอกจะไม่ถูกบันทึก)
         function getProjectCostRows(project) {
-            const savedById = new Map(projectCostsData.filter(c => c.projectId === project.id).map(c => [c.id, c]));
+            const savedById = new Map(projectCostsData
+                .filter(c => c.projectId === project.id && c.kind !== 'labor')
+                .map(c => [c.id, c]));
             const takeRow = (name, parent, isStandard) => {
                 const id = projectCostId(project.id, name, parent);
                 const entry = savedById.get(id);
@@ -8993,7 +9097,7 @@
                     ? materialSpecsData.find(m => m.projectId === project.id && normCostText(m.name) === normCostText(name))?.brand
                     : '';
                 return {
-                    price: null, laborCost: null, arrivalDate: '', remark: '', spec: '', ...entry,
+                    price: null, arrivalDate: '', remark: '', spec: '', ...entry,
                     supplier: entry?.supplier || brand || '',
                     id, projectId: project.id, name, parent, isStandard
                 };
@@ -9018,39 +9122,75 @@
             return rows.filter(r => !r.hidden);
         }
 
+        // แถวงานเหมา: supplier = ผู้รับเหมา, spec = ขอบเขตงาน
+        function getProjectLaborRows(project) {
+            const savedById = new Map(projectCostsData
+                .filter(c => c.projectId === project.id && c.kind === 'labor')
+                .map(c => [c.id, c]));
+            const takeRow = (name, defaultScope, isStandard) => {
+                const id = projectCostId(project.id, name, LABOR_GROUP);
+                const entry = savedById.get(id);
+                savedById.delete(id);
+                return {
+                    laborCost: null, remark: '', supplier: '', ...entry,
+                    spec: entry?.spec || defaultScope,
+                    id, projectId: project.id, name, kind: 'labor', isStandard
+                };
+            };
+            const rows = DEFAULT_LABOR_CONTRACTS.map(([name, scope]) => takeRow(name, scope, true));
+            const custom = [...savedById.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'th', { numeric: true }));
+            rows.push(...custom.map(c => takeRow(c.name, '', false)));
+            return rows.filter(r => !r.hidden);
+        }
+
         function getProjectsForCostView() {
             const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
             return projectsData.filter(p => filterProjId === 'ALL' || p.id === filterProjId);
         }
 
-        // สร้าง/แก้ข้อมูลที่บันทึกจริงของแถวหนึ่ง
+        // สร้าง/แก้ข้อมูลที่บันทึกจริงของแถววัสดุ
         function upsertProjectCost(projectId, name, parent, changes) {
             const id = projectCostId(projectId, name, parent);
             let entry = projectCostsData.find(c => c.id === id);
             if (!entry) {
-                entry = { id, projectId, name, parent, price: null, laborCost: null, arrivalDate: '', remark: '', spec: '', supplier: '' };
+                entry = { id, projectId, name, parent, price: null, arrivalDate: '', remark: '', spec: '', supplier: '' };
                 projectCostsData.push(entry);
             }
             Object.assign(entry, changes);
         }
 
-        function summarizeCosts(rows) {
+        // สร้าง/แก้ข้อมูลที่บันทึกจริงของงานเหมา
+        function upsertLaborCost(projectId, name, changes) {
+            const id = projectCostId(projectId, name, LABOR_GROUP);
+            let entry = projectCostsData.find(c => c.id === id);
+            if (!entry) {
+                entry = { id, projectId, name, kind: 'labor', laborCost: null, remark: '', spec: '', supplier: '' };
+                projectCostsData.push(entry);
+            }
+            Object.assign(entry, changes);
+        }
+
+        function sumField(rows, field) {
             return rows.reduce((sum, r) => ({
-                price: sum.price + (Number(r.price) || 0),
-                labor: sum.labor + (Number(r.laborCost) || 0),
-                hasPrice: sum.hasPrice || hasAmount(r.price),
-                hasLabor: sum.hasLabor || hasAmount(r.laborCost)
-            }), { price: 0, labor: 0, hasPrice: false, hasLabor: false });
+                total: sum.total + (Number(r[field]) || 0),
+                has: sum.has || hasAmount(r[field])
+            }), { total: 0, has: false });
+        }
+
+        function getProjectBudget(project) {
+            const houses = getHouseCount(project);
+            const labor = sumField(getProjectLaborRows(project), 'laborCost').total;
+            const material = sumField(getProjectCostRows(project), 'price').total;
+            return { houses, labor, material, perHouse: labor + material, total: (labor + material) * houses };
         }
 
         function renderProcurementStats() {
             let houses = 0, material = 0, labor = 0;
             getProjectsForCostView().forEach(p => {
-                const perHouse = summarizeCosts(getProjectCostRows(p));
-                const count = getHouseCount(p);
-                houses += count;
-                material += perHouse.price * count;
-                labor += perHouse.labor * count;
+                const b = getProjectBudget(p);
+                houses += b.houses;
+                material += b.material * b.houses;
+                labor += b.labor * b.houses;
             });
             const set = (id, value) => {
                 const el = document.getElementById(id);
@@ -9062,22 +9202,80 @@
             set('stat-grand-cost', formatBaht(material + labor));
         }
 
+        function costIconButton(handler, icon, title) {
+            return `<button onclick="${handler}" title="${title}" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid ${icon}"></i></button>`;
+        }
+
+        function renderCostSummary(projects) {
+            const tbody = document.getElementById('cost-summary-body');
+            if (!tbody) return;
+            tbody.innerHTML = projects.map(p => {
+                const b = getProjectBudget(p);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                        <td class="py-2.5 px-3 text-right">${b.houses}</td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(b.labor)}</td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(b.material)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold">${formatBaht(b.perHouse)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatBaht(b.total)}</td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
+        }
+
+        function renderLaborTable(projects) {
+            const tbody = document.getElementById('labor-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = projects.map(project => {
+                const rows = getProjectLaborRows(project);
+                const count = getHouseCount(project);
+                const sum = sumField(rows, 'laborCost').total;
+                const header = `
+                    <tr class="bg-rose-50 font-bold text-slate-800">
+                        <td class="py-2.5 px-3" colspan="3">${escapeHtml(project.name)} <span class="text-[10px] text-rose-600">(${count} หลัง)</span></td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(sum)}</td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(sum * count)}</td>
+                        <td></td>
+                    </tr>
+                `;
+                return header + rows.map(r => {
+                    const isSaved = projectCostsData.some(c => c.id === r.id);
+                    const remove = `deleteLaborCost('${jsArg(project.id)}', '${jsArg(r.id)}')`;
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-2.5 px-3 min-w-[200px]">
+                                <div class="font-semibold text-slate-800">${escapeHtml(r.name)}</div>
+                                <div class="text-[10px] text-slate-400">${escapeHtml(r.remark || '')}</div>
+                            </td>
+                            <td class="py-2.5 px-3 min-w-[120px] text-blue-600 font-semibold">${escapeHtml(r.supplier || '-')}</td>
+                            <td class="py-2.5 px-3 min-w-[240px] text-slate-600 whitespace-pre-line">${escapeHtml(r.spec || '-')}</td>
+                            <td class="py-2.5 px-3 text-right font-bold">${escapeHtml(formatBaht(r.laborCost))}</td>
+                            <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(hasAmount(r.laborCost) ? Number(r.laborCost) * count : null))}</td>
+                            <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+                                <button onclick="openLaborModal('${jsArg(project.id)}', '${jsArg(r.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
+                                ${costIconButton(remove, 'fa-trash', isSaved ? 'ลบงานเหมา' : 'เอางานเหมานี้ออก')}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
+        }
+
         function renderProjectCostRow(project, r, subRows) {
             const count = getHouseCount(project);
             const isHeading = !r.parent;
             // แถวหัวข้อแสดงยอดรวมของหัวข้อ + ข้อย่อยทั้งหมด
-            const sum = summarizeCosts([r, ...subRows]);
-            const price = sum.hasPrice ? sum.price : null;
-            const labor = sum.hasLabor ? sum.labor : null;
-            const total = (sum.hasPrice || sum.hasLabor) ? sum.price + sum.labor : null;
-            const ownNote = subRows.length > 0 && (hasAmount(r.price) || hasAmount(r.laborCost))
-                ? `<div class="text-[10px] text-amber-600">กรอกที่หัวข้อ: ค่าของ ${formatBaht(r.price)} / ค่าแรง ${formatBaht(r.laborCost)}</div>`
+            const sum = sumField([r, ...subRows], 'price');
+            const price = sum.has ? sum.total : null;
+            const ownNote = subRows.length > 0 && hasAmount(r.price)
+                ? `<div class="text-[10px] text-amber-600">กรอกที่หัวข้อ: ${formatBaht(r.price)}</div>`
                 : '';
             const isSaved = projectCostsData.some(c => c.id === r.id);
-            const iconButton = (icon, title) => `<button onclick="deleteProjectCost('${jsArg(project.id)}', '${jsArg(r.id)}')" title="${title}" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid ${icon}"></i></button>`;
+            const remove = `deleteProjectCost('${jsArg(project.id)}', '${jsArg(r.id)}')`;
             const removeButton = (isHeading && r.isStandard)
-                ? (isSaved ? iconButton('fa-eraser', 'ล้างข้อมูลที่กรอกในหัวข้อ') : '')
-                : iconButton('fa-trash', 'ลบรายการ');
+                ? (isSaved ? costIconButton(remove, 'fa-eraser', 'ล้างข้อมูลที่กรอกในหัวข้อ') : '')
+                : costIconButton(remove, 'fa-trash', 'ลบรายการ');
 
             return `
                 <tr class="${isHeading ? 'bg-slate-50 font-semibold' : ''} hover:bg-blue-50/40 transition">
@@ -9090,10 +9288,8 @@
                         <div class="text-slate-700 whitespace-pre-line">${escapeHtml(r.spec || (isHeading ? '' : '-'))}</div>
                         ${r.supplier ? `<div class="text-[10px] text-blue-600 font-semibold mt-0.5"><i class="fa-solid fa-store"></i> ${escapeHtml(r.supplier)}</div>` : ''}
                     </td>
-                    <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(price))}</td>
-                    <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(labor))}</td>
-                    <td class="py-2.5 px-3 text-right font-bold">${escapeHtml(formatBaht(total))}</td>
-                    <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(total === null ? null : total * count))}</td>
+                    <td class="py-2.5 px-3 text-right font-bold">${escapeHtml(formatBaht(price))}</td>
+                    <td class="py-2.5 px-3 text-right">${escapeHtml(formatBaht(price === null ? null : price * count))}</td>
                     <td class="py-2.5 px-3">${escapeHtml(r.arrivalDate || '-')}</td>
                     <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
                         ${isHeading ? `<button onclick="openProjectCostModal('${jsArg(project.id)}', '', '${jsArg(r.name)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 px-2.5 py-1 rounded-lg text-xs font-semibold">+ ข้อย่อย</button>` : ''}
@@ -9106,25 +9302,108 @@
 
         function renderProcurementsTable() {
             renderProcurementStats();
+            const projects = getProjectsForCostView();
+            renderCostSummary(projects);
+            renderLaborTable(projects);
             const tbody = document.getElementById('procurements-table-body');
             if (!tbody) return;
 
-            tbody.innerHTML = getProjectsForCostView().map(project => {
+            tbody.innerHTML = projects.map(project => {
                 const rows = getProjectCostRows(project);
                 const count = getHouseCount(project);
-                const perHouse = summarizeCosts(rows);
+                const sum = sumField(rows, 'price').total;
                 const header = `
-                    <tr class="bg-blue-100/70 font-bold text-slate-800">
-                        <td class="py-2.5 px-3" colspan="2">${escapeHtml(project.name)} <span class="text-[10px] text-blue-600">(${count} หลัง)</span></td>
-                        <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.price)}</td>
-                        <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.labor)}</td>
-                        <td class="py-2.5 px-3 text-right">${formatBaht(perHouse.price + perHouse.labor)}</td>
-                        <td class="py-2.5 px-3 text-right text-emerald-700">${formatBaht((perHouse.price + perHouse.labor) * count)}</td>
+                    <tr class="bg-amber-50 font-bold text-slate-800">
+                        <td class="py-2.5 px-3" colspan="2">${escapeHtml(project.name)} <span class="text-[10px] text-amber-700">(${count} หลัง)</span></td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(sum)}</td>
+                        <td class="py-2.5 px-3 text-right">${formatBaht(sum * count)}</td>
                         <td class="py-2.5 px-3" colspan="2"></td>
                     </tr>
                 `;
                 return header + rows.map(r => renderProjectCostRow(project, r, r.parent ? [] : rows.filter(x => x.parent === r.name))).join('');
-            }).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
+            }).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่มีโครงการ</td></tr>';
+        }
+
+        // เติมรายชื่อโครงการในฟอร์ม: แก้แถวเดิม = ล็อกโครงการ, เพิ่มใหม่ = ใช้โครงการที่กรองอยู่
+        function fillCostProjectSelect(selectId, projectId) {
+            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
+            const select = document.getElementById(selectId);
+            select.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+            select.value = projectId || (filterProjId !== 'ALL' ? filterProjId : (projectsData[0]?.id || ''));
+            select.disabled = !!projectId;
+        }
+
+        function readAmountInput(elId) {
+            const v = document.getElementById(elId).value;
+            return v === '' ? null : parseFloat(v);
+        }
+
+        function finishCostSave(modalId) {
+            saveDataToDatabase();
+            refreshAllViews();
+            closeModal(modalId);
+            showNotification('บันทึกเรียบร้อย');
+        }
+
+        function openLaborModal(projectId, id) {
+            const project = projectsData.find(p => p.id === projectId);
+            const row = project && id ? getProjectLaborRows(project).find(r => r.id === id) : null;
+            fillCostProjectSelect('labor-project', row ? projectId : '');
+            const nameInput = document.getElementById('labor-name');
+            nameInput.value = row ? row.name : '';
+            nameInput.readOnly = !!row;
+            document.getElementById('labor-title').textContent = row ? 'แก้ไขค่าแรงเหมา' : 'เพิ่มงานเหมา';
+            document.getElementById('labor-contractor').value = row?.supplier || '';
+            document.getElementById('labor-scope').value = row?.spec || '';
+            document.getElementById('labor-cost').value = row?.laborCost ?? '';
+            document.getElementById('labor-remark').value = row?.remark || '';
+            openModal('labor-modal');
+        }
+
+        function saveLaborForm() {
+            const projectId = document.getElementById('labor-project').value;
+            const name = document.getElementById('labor-name').value.trim();
+            if (!projectId || !name) {
+                showNotification('กรุณาระบุโครงการและงานเหมา', 'rose');
+                return;
+            }
+            const project = projectsData.find(p => p.id === projectId);
+            const existing = getProjectLaborRows(project).find(r => normCostText(r.name) === normCostText(name));
+            if (existing && !document.getElementById('labor-name').readOnly) {
+                showNotification('มีงานเหมาชื่อนี้อยู่แล้ว กรุณากดแก้ไขที่แถวเดิม', 'amber');
+                return;
+            }
+            upsertLaborCost(projectId, existing ? existing.name : name, {
+                supplier: document.getElementById('labor-contractor').value.trim(),
+                spec: document.getElementById('labor-scope').value.trim(),
+                laborCost: readAmountInput('labor-cost'),
+                remark: document.getElementById('labor-remark').value.trim(),
+                hidden: false
+            });
+            finishCostSave('labor-modal');
+        }
+
+        // Cloud อนุญาตให้เฉพาะ ADMIN ลบแถวได้
+        function canDeleteCost() {
+            if (currentUser && currentUser.role === 'ADMIN') return true;
+            showNotification('เฉพาะ ADMIN เท่านั้นที่ลบได้', 'rose');
+            return false;
+        }
+
+        function deleteLaborCost(projectId, id) {
+            if (!canDeleteCost()) return;
+            const project = projectsData.find(p => p.id === projectId);
+            const row = project ? getProjectLaborRows(project).find(r => r.id === id) : null;
+            if (!row || !confirm(`ลบ "${row.name}" ออกจากโครงการ ${project.name} ใช่หรือไม่?`)) return;
+            if (row.isStandard) {
+                // งานเหมาเริ่มต้นต้องจำไว้ว่าถูกลบ ไม่งั้นจะกลับขึ้นมาเอง
+                upsertLaborCost(project.id, row.name, { supplier: '', spec: '', laborCost: null, remark: '', hidden: true });
+            } else {
+                projectCostsData = projectCostsData.filter(c => c.id !== row.id);
+            }
+            saveDataToDatabase();
+            refreshAllViews();
+            showNotification('ลบเรียบร้อยแล้ว', 'amber');
         }
 
         let _costFormParent = '';
@@ -9134,11 +9413,7 @@
             const project = projectsData.find(p => p.id === projectId);
             const row = project && id ? getProjectCostRows(project).find(r => r.id === id) : null;
             _costFormParent = row ? row.parent : (parent || '');
-            const filterProjId = document.getElementById('procurement-project-filter')?.value || 'ALL';
-            const select = document.getElementById('project-cost-project');
-            select.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
-            select.value = project ? projectId : (filterProjId !== 'ALL' ? filterProjId : (projectsData[0]?.id || ''));
-            select.disabled = !!project;
+            fillCostProjectSelect('project-cost-project', project ? projectId : '');
 
             const nameInput = document.getElementById('project-cost-name');
             nameInput.value = row ? row.name : '';
@@ -9147,7 +9422,6 @@
                 ? (_costFormParent ? `แก้ไขข้อย่อยของ ${_costFormParent}` : 'แก้ไขหัวข้อ')
                 : (_costFormParent ? `เพิ่มข้อย่อยใน ${_costFormParent}` : 'เพิ่มหัวข้อ');
             document.getElementById('project-cost-price').value = row?.price ?? '';
-            document.getElementById('project-cost-labor').value = row?.laborCost ?? '';
             document.getElementById('project-cost-arrival').value = row?.arrivalDate || '';
             document.getElementById('project-cost-spec').value = row?.spec || '';
             document.getElementById('project-cost-supplier').value = row?.supplier || '';
@@ -9158,10 +9432,6 @@
         function saveProjectCostForm() {
             const projectId = document.getElementById('project-cost-project').value;
             const name = document.getElementById('project-cost-name').value.trim();
-            const toAmount = elId => {
-                const v = document.getElementById(elId).value;
-                return v === '' ? null : parseFloat(v);
-            };
             if (!projectId || !name) {
                 showNotification('กรุณาระบุโครงการและรายการ', 'rose');
                 return;
@@ -9174,26 +9444,18 @@
             }
 
             upsertProjectCost(projectId, existing ? existing.name : name, _costFormParent, {
-                price: toAmount('project-cost-price'),
-                laborCost: toAmount('project-cost-labor'),
+                price: readAmountInput('project-cost-price'),
                 arrivalDate: document.getElementById('project-cost-arrival').value,
                 spec: document.getElementById('project-cost-spec').value.trim(),
                 supplier: document.getElementById('project-cost-supplier').value.trim(),
                 remark: document.getElementById('project-cost-remark').value.trim(),
                 hidden: false
             });
-            saveDataToDatabase();
-            refreshAllViews();
-            closeModal('project-cost-modal');
-            showNotification('บันทึกเรียบร้อย');
+            finishCostSave('project-cost-modal');
         }
 
         function deleteProjectCost(projectId, id) {
-            // Cloud อนุญาตให้เฉพาะ ADMIN ลบแถวได้
-            if (!currentUser || currentUser.role !== 'ADMIN') {
-                showNotification('เฉพาะ ADMIN เท่านั้นที่ลบได้', 'rose');
-                return;
-            }
+            if (!canDeleteCost()) return;
             const project = projectsData.find(p => p.id === projectId);
             const row = project ? getProjectCostRows(project).find(r => r.id === id) : null;
             if (!row) return;
@@ -9204,7 +9466,7 @@
 
             if (row.parent && row.isStandard) {
                 // ข้อย่อยเริ่มต้นต้องจำไว้ว่าถูกลบ ไม่งั้นจะกลับขึ้นมาเอง
-                upsertProjectCost(project.id, row.name, row.parent, { price: null, laborCost: null, arrivalDate: '', remark: '', spec: '', supplier: '', hidden: true });
+                upsertProjectCost(project.id, row.name, row.parent, { price: null, arrivalDate: '', remark: '', spec: '', supplier: '', hidden: true });
             } else {
                 const gone = new Set([row.id]);
                 if (!row.parent && !row.isStandard) {
@@ -9217,41 +9479,70 @@
             showNotification('ลบเรียบร้อยแล้ว', 'amber');
         }
 
-        const PROJECT_COST_SHEET = 'ค่าของค่าแรง';
-        const PROJECT_COST_HEADERS = ['โครงการ', 'รายการ', 'ข้อย่อย', 'สเปควัสดุ', 'สั่งซื้อจาก / ยี่ห้อ', 'ค่าของ/หลัง (บาท)', 'ค่าแรง/หลัง (บาท)', 'วันที่วัสดุเข้าหน้างาน', 'หมายเหตุ', 'จำนวนหลัง', 'รวมทั้งโครงการ (บาท)'];
+        const SUMMARY_SHEET = 'สรุปงบ';
+        const LABOR_SHEET = 'ค่าแรงเหมา';
+        const MATERIAL_SHEET = 'ค่าวัสดุ';
 
         function buildProjectCostWorkbook(projects) {
-            const rows = [];
-            projects.forEach(p => getProjectCostRows(p).forEach(r => {
-                const line = rows.length + 2;
-                const total = ((Number(r.price) || 0) + (Number(r.laborCost) || 0)) * getHouseCount(p);
-                rows.push([
-                    p.name, r.parent || r.name, r.parent ? r.name : null,
-                    r.spec || null, r.supplier || null,
-                    hasAmount(r.price) ? Number(r.price) : null,
-                    hasAmount(r.laborCost) ? Number(r.laborCost) : null,
-                    r.arrivalDate || null, r.remark || null, getHouseCount(p),
-                    { t: 'n', v: total, f: `(N(F${line})+N(G${line}))*J${line}` }
-                ]);
-            }));
-            const ws = XLSX.utils.aoa_to_sheet([PROJECT_COST_HEADERS, ...rows]);
-            ws['!cols'] = [22, 52, 28, 40, 28, 18, 18, 22, 30, 12, 22].map(wch => ({ wch }));
-            ws['!autofilter'] = { ref: ws['!ref'] };
+            const sheet = (headers, rows, widths) => {
+                const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+                ws['!cols'] = widths.map(wch => ({ wch }));
+                ws['!autofilter'] = { ref: ws['!ref'] };
+                return ws;
+            };
+            const amount = v => hasAmount(v) ? Number(v) : null;
+
+            const laborRows = [];
+            const materialRows = [];
+            projects.forEach(p => {
+                const houses = getHouseCount(p);
+                getProjectLaborRows(p).forEach(r => {
+                    const line = laborRows.length + 2;
+                    laborRows.push([
+                        p.name, r.name, r.supplier || null, r.spec || null, amount(r.laborCost), r.remark || null, houses,
+                        { t: 'n', v: (Number(r.laborCost) || 0) * houses, f: `N(E${line})*G${line}` }
+                    ]);
+                });
+                getProjectCostRows(p).forEach(r => {
+                    const line = materialRows.length + 2;
+                    materialRows.push([
+                        p.name, r.parent || r.name, r.parent ? r.name : null, r.spec || null, r.supplier || null,
+                        amount(r.price), r.arrivalDate || null, r.remark || null, houses,
+                        { t: 'n', v: (Number(r.price) || 0) * houses, f: `N(F${line})*I${line}` }
+                    ]);
+                });
+            });
+
+            // สรุปงบคำนวณด้วยสูตร จะได้ปรับตามทันทีตอนกรอกในไฟล์
+            const summaryRows = projects.map((p, i) => {
+                const line = i + 2;
+                const b = getProjectBudget(p);
+                return [
+                    p.name, b.houses,
+                    { t: 'n', v: b.labor, f: `SUMIF('${LABOR_SHEET}'!A:A,A${line},'${LABOR_SHEET}'!E:E)` },
+                    { t: 'n', v: b.material, f: `SUMIF('${MATERIAL_SHEET}'!A:A,A${line},'${MATERIAL_SHEET}'!F:F)` },
+                    { t: 'n', v: b.perHouse, f: `C${line}+D${line}` },
+                    { t: 'n', v: b.total, f: `E${line}*B${line}` }
+                ];
+            });
 
             const help = XLSX.utils.aoa_to_sheet([
                 ['วิธีกรอก'],
-                ['1. แถวที่ช่อง "ข้อย่อย" ว่าง คือหัวข้อ ส่วนแถวที่มีชื่อในช่อง "ข้อย่อย" คือรายการย่อยของหัวข้อนั้น'],
-                ['2. ค่าของ และ ค่าแรง กรอกเป็นราคาต่อ 1 หลัง (ใช้เท่ากันทั้งโครงการ) ยอดของหัวข้อกับข้อย่อยจะบวกกัน อย่ากรอกซ้ำสองที่'],
-                ['3. วันที่พิมพ์แบบ วัน/เดือน/ปี เช่น 25/12/2026 หรือ 25/12/2569'],
-                ['4. ช่องที่เว้นว่างไว้ ระบบจะไม่แก้ข้อมูลเดิม (ถ้าต้องการลบค่า ให้แก้ในเว็บ)'],
-                ['5. ห้ามแก้คอลัมน์ โครงการ รายการ ข้อย่อย ของแถวเดิม ส่วน 2 คอลัมน์ขวาสุดไม่ต้องกรอก'],
-                ['6. เพิ่มข้อย่อยใหม่: เพิ่มแถว ใส่ โครงการ และ รายการ (หัวข้อ) ให้ตรงของเดิม แล้วใส่ชื่อข้อย่อย'],
-                ['7. บันทึกไฟล์ แล้วกดปุ่ม "นำเข้า Excel" ในหน้าเว็บ']
+                ['1. ชีต "ค่าแรงเหมา": 1 แถวต่อ 1 งานเหมา กรอกผู้รับเหมา ขอบเขตงาน และค่าแรงเหมาต่อ 1 หลัง'],
+                ['2. ชีต "ค่าวัสดุ": กรอกสเปค ยี่ห้อ/ร้าน และค่าของต่อ 1 หลัง (แถวที่ช่อง "ข้อย่อย" ว่างคือหัวข้อ อย่ากรอกยอดซ้ำกับข้อย่อย)'],
+                ['3. ถ้าช่างเหมารวมวัสดุแล้ว ให้เว้นค่าของรายการนั้นไว้ จะได้ไม่นับซ้ำ'],
+                ['4. วันที่พิมพ์แบบ วัน/เดือน/ปี เช่น 25/12/2026 หรือ 25/12/2569'],
+                ['5. ช่องที่เว้นว่างไว้ ระบบจะไม่แก้ข้อมูลเดิม (ถ้าต้องการลบค่า ให้แก้ในเว็บ)'],
+                ['6. ห้ามแก้ชื่อ โครงการ งานเหมา รายการ ข้อย่อย ของแถวเดิม ส่วน 2 คอลัมน์ขวาสุดไม่ต้องกรอก'],
+                ['7. เพิ่มแถวใหม่ได้ โดยใส่ชื่อโครงการให้ตรงกับในเว็บ'],
+                ['8. บันทึกไฟล์ แล้วกดปุ่ม "นำเข้า Excel" ในหน้าเว็บ']
             ]);
             help['!cols'] = [{ wch: 110 }];
 
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, PROJECT_COST_SHEET);
+            XLSX.utils.book_append_sheet(wb, sheet(['โครงการ', 'จำนวนหลัง', 'ค่าแรงเหมา/หลัง', 'ค่าวัสดุ/หลัง', 'งบ/หลัง', 'งบทั้งโครงการ'], summaryRows, [28, 12, 20, 20, 18, 22]), SUMMARY_SHEET);
+            XLSX.utils.book_append_sheet(wb, sheet(['โครงการ', 'งานเหมา', 'ผู้รับเหมา', 'ขอบเขตงาน', 'ค่าแรง/หลัง (บาท)', 'หมายเหตุ', 'จำนวนหลัง', 'รวมทั้งโครงการ (บาท)'], laborRows, [22, 34, 24, 70, 18, 30, 12, 22]), LABOR_SHEET);
+            XLSX.utils.book_append_sheet(wb, sheet(['โครงการ', 'รายการ', 'ข้อย่อย', 'สเปควัสดุ', 'สั่งซื้อจาก / ยี่ห้อ', 'ค่าของ/หลัง (บาท)', 'วันที่วัสดุเข้าหน้างาน', 'หมายเหตุ', 'จำนวนหลัง', 'รวมทั้งโครงการ (บาท)'], materialRows, [22, 52, 28, 40, 28, 18, 22, 30, 12, 22]), MATERIAL_SHEET);
             XLSX.utils.book_append_sheet(wb, help, 'วิธีกรอก');
             return wb;
         }
@@ -9263,7 +9554,7 @@
                 return;
             }
             const name = projects.length === 1 ? projects[0].name : 'ทุกโครงการ';
-            XLSX.writeFile(buildProjectCostWorkbook(projects), `ค่าของค่าแรง-${name.replace(/[\\/:*?"<>|]/g, '-')}.xlsx`);
+            XLSX.writeFile(buildProjectCostWorkbook(projects), `งบค่าแรงค่าวัสดุ-${name.replace(/[\\/:*?"<>|]/g, '-')}.xlsx`);
         }
 
         // ช่องตัวเลขใน Excel -> { empty } | { value } | { bad }
@@ -9296,68 +9587,80 @@
             return { value: check.toISOString().slice(0, 10) };
         }
 
+        function excelCell(row, header) {
+            const key = Object.keys(row).find(k => k.replace(/\s+/g, '').startsWith(header));
+            return key === undefined ? '' : row[key];
+        }
+
         // เทียบแถวใน Excel กับข้อมูลในระบบ คืนรายการที่จะบันทึก โดยยังไม่แตะข้อมูลจริง
-        function planProjectCostImport(sheetRows) {
-            const cell = (row, header) => {
-                const key = Object.keys(row).find(k => k.replace(/\s+/g, '').startsWith(header));
-                return key === undefined ? '' : row[key];
-            };
-            const planned = new Map(); // id -> { projectId, name, parent, changes, isNew }
+        function planProjectCostImport(laborSheetRows, materialSheetRows) {
+            const planned = new Map(); // id -> { kind, projectId, name, parent, changes, isNew }
             const problems = [];
+            const text = (row, header) => String(excelCell(row, header)).trim();
+            const findProject = row => projectsData.find(p => normCostText(p.name) === normCostText(text(row, 'โครงการ')));
+            const diffText = (changes, current, field, value) => {
+                if (value && current?.[field] !== value) changes[field] = value;
+            };
+            const diffAmount = (changes, current, field, parsed, label, where) => {
+                if (parsed.bad) problems.push(`${where}: ${label}ไม่ใช่ตัวเลข`);
+                if (parsed.value !== undefined && !(hasAmount(current?.[field]) && Number(current[field]) === parsed.value)) changes[field] = parsed.value;
+            };
+            const add = (current, item, id, changes) => {
+                const hasChanges = Object.keys(changes).length > 0;
+                if (current && !hasChanges) return;
+                // รายการที่ลบไปแล้วและแถวว่าง: ไม่ดึงกลับมา
+                if (!current && !hasChanges && projectCostsData.some(c => c.id === id && c.hidden)) return;
+                planned.set(id, { ...item, changes: { ...planned.get(id)?.changes, ...changes, hidden: false }, isNew: !current });
+            };
 
-            sheetRows.forEach((row, idx) => {
-                const line = idx + 2;
-                const projectName = String(cell(row, 'โครงการ')).trim();
-                const heading = String(cell(row, 'รายการ')).trim();
-                const sub = String(cell(row, 'ข้อย่อย')).trim();
-                if (!projectName && !heading && !sub) return;
+            laborSheetRows.forEach((row, idx) => {
+                const where = `ชีตค่าแรงเหมา แถว ${idx + 2}`;
+                const name = text(row, 'งานเหมา');
+                if (!text(row, 'โครงการ') && !name) return;
+                const project = findProject(row);
+                if (!project || !name) {
+                    problems.push(`${where}: ข้ามทั้งแถว (ไม่พบโครงการ หรือไม่มีชื่องานเหมา)`);
+                    return;
+                }
+                const current = getProjectLaborRows(project).find(r => normCostText(r.name) === normCostText(name));
+                const changes = {};
+                diffAmount(changes, current, 'laborCost', parseCostCell(excelCell(row, 'ค่าแรง')), 'ค่าแรง', where);
+                diffText(changes, current, 'supplier', text(row, 'ผู้รับเหมา'));
+                diffText(changes, current, 'spec', text(row, 'ขอบเขต'));
+                diffText(changes, current, 'remark', text(row, 'หมายเหตุ'));
+                const targetName = current ? current.name : name;
+                add(current, { kind: 'labor', projectId: project.id, name: targetName }, projectCostId(project.id, targetName, LABOR_GROUP), changes);
+            });
 
-                const project = projectsData.find(p => normCostText(p.name) === normCostText(projectName));
+            materialSheetRows.forEach((row, idx) => {
+                const where = `ชีตค่าวัสดุ แถว ${idx + 2}`;
+                const heading = text(row, 'รายการ');
+                const sub = text(row, 'ข้อย่อย');
+                if (!text(row, 'โครงการ') && !heading && !sub) return;
+                const project = findProject(row);
                 if (!project || !heading) {
-                    problems.push(`แถว ${line}: ข้ามทั้งแถว (ไม่พบโครงการ หรือไม่มีชื่อรายการ)`);
+                    problems.push(`${where}: ข้ามทั้งแถว (ไม่พบโครงการ หรือไม่มีชื่อรายการ)`);
                     return;
                 }
                 const rows = getProjectCostRows(project);
                 const headingRow = rows.find(r => !r.parent && normCostText(r.name) === normCostText(heading));
                 if (sub && !headingRow) {
-                    problems.push(`แถว ${line}: ข้ามทั้งแถว (ไม่พบหัวข้อของข้อย่อยนี้)`);
+                    problems.push(`${where}: ข้ามทั้งแถว (ไม่พบหัวข้อของข้อย่อยนี้)`);
                     return;
                 }
                 const name = sub || heading;
                 const parent = sub ? headingRow.name : '';
-
-                const price = parseCostCell(cell(row, 'ค่าของ'));
-                const labor = parseCostCell(cell(row, 'ค่าแรง'));
-                const arrival = parseDateCell(cell(row, 'วันที่วัสดุเข้า'));
-                const remark = String(cell(row, 'หมายเหตุ')).trim();
-                const spec = String(cell(row, 'สเปค')).trim();
-                const supplier = String(cell(row, 'สั่งซื้อจาก')).trim();
-                if (price.bad) problems.push(`แถว ${line}: ค่าของไม่ใช่ตัวเลข`);
-                if (labor.bad) problems.push(`แถว ${line}: ค่าแรงไม่ใช่ตัวเลข`);
-                if (arrival.bad) problems.push(`แถว ${line}: อ่านวันที่วัสดุเข้าไม่ได้`);
-
                 const current = rows.find(r => r.parent === parent && normCostText(r.name) === normCostText(name));
                 const changes = {};
-                if (price.value !== undefined && !(hasAmount(current?.price) && Number(current.price) === price.value)) changes.price = price.value;
-                if (labor.value !== undefined && !(hasAmount(current?.laborCost) && Number(current.laborCost) === labor.value)) changes.laborCost = labor.value;
-                if (arrival.value && current?.arrivalDate !== arrival.value) changes.arrivalDate = arrival.value;
-                if (remark && current?.remark !== remark) changes.remark = remark;
-                if (spec && current?.spec !== spec) changes.spec = spec;
-                if (supplier && current?.supplier !== supplier) changes.supplier = supplier;
-                const hasChanges = Object.keys(changes).length > 0;
-                if (current && !hasChanges) return;
-
+                diffAmount(changes, current, 'price', parseCostCell(excelCell(row, 'ค่าของ')), 'ค่าของ', where);
+                const arrival = parseDateCell(excelCell(row, 'วันที่วัสดุเข้า'));
+                if (arrival.bad) problems.push(`${where}: อ่านวันที่วัสดุเข้าไม่ได้`);
+                diffText(changes, current, 'arrivalDate', arrival.value);
+                diffText(changes, current, 'spec', text(row, 'สเปค'));
+                diffText(changes, current, 'supplier', text(row, 'สั่งซื้อจาก'));
+                diffText(changes, current, 'remark', text(row, 'หมายเหตุ'));
                 const targetName = current ? current.name : name;
-                const id = projectCostId(project.id, targetName, parent);
-                // ข้อย่อยที่ลบไปแล้วและแถวว่าง: ไม่ดึงกลับมา
-                if (!current && !hasChanges && projectCostsData.some(c => c.id === id && c.hidden)) return;
-                planned.set(id, {
-                    projectId: project.id,
-                    name: targetName,
-                    parent,
-                    changes: { ...planned.get(id)?.changes, ...changes, hidden: false },
-                    isNew: !current
-                });
+                add(current, { kind: 'material', projectId: project.id, name: targetName, parent }, projectCostId(project.id, targetName, parent), changes);
             });
 
             return { planned: [...planned.values()], problems };
@@ -9377,8 +9680,14 @@
             reader.onload = function(e) {
                 try {
                     const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                    const sheet = workbook.Sheets[PROJECT_COST_SHEET] || workbook.Sheets[workbook.SheetNames[0]];
-                    const { planned, problems } = planProjectCostImport(XLSX.utils.sheet_to_json(sheet, { defval: '' }));
+                    const readSheet = name => workbook.Sheets[name]
+                        ? XLSX.utils.sheet_to_json(workbook.Sheets[name], { defval: '' })
+                        : [];
+                    if (!workbook.Sheets[LABOR_SHEET] && !workbook.Sheets[MATERIAL_SHEET]) {
+                        alert(`ไฟล์นี้ไม่มีชีต "${LABOR_SHEET}" หรือ "${MATERIAL_SHEET}" กรุณาใช้ไฟล์จากปุ่ม "ดาวน์โหลด Excel"`);
+                        return;
+                    }
+                    const { planned, problems } = planProjectCostImport(readSheet(LABOR_SHEET), readSheet(MATERIAL_SHEET));
 
                     const problemText = problems.length
                         ? `\n\nมีปัญหา ${problems.length} จุด (ช่องนั้นจะไม่ถูกนำเข้า):\n${problems.slice(0, 10).join('\n')}${problems.length > 10 ? '\n...' : ''}`
@@ -9387,10 +9696,14 @@
                         alert('ไม่มีข้อมูลใหม่ให้นำเข้า' + problemText);
                         return;
                     }
+                    const laborCount = planned.filter(p => p.kind === 'labor').length;
                     const added = planned.filter(p => p.isNew).length;
-                    if (!confirm(`จะบันทึก ${planned.length} รายการ (เป็นรายการใหม่ ${added}) ยืนยันหรือไม่?${problemText}`)) return;
+                    if (!confirm(`จะบันทึกค่าแรงเหมา ${laborCount} รายการ และค่าวัสดุ ${planned.length - laborCount} รายการ (เป็นรายการใหม่ ${added}) ยืนยันหรือไม่?${problemText}`)) return;
 
-                    planned.forEach(p => upsertProjectCost(p.projectId, p.name, p.parent, p.changes));
+                    planned.forEach(p => {
+                        if (p.kind === 'labor') upsertLaborCost(p.projectId, p.name, p.changes);
+                        else upsertProjectCost(p.projectId, p.name, p.parent, p.changes);
+                    });
                     saveDataToDatabase();
                     refreshAllViews();
                     showNotification(`นำเข้าสำเร็จ ${planned.length} รายการ`);
