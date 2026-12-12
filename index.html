@@ -458,6 +458,8 @@
                 </div>
             </div>
 
+            <div id="plan-priority-area" class="bg-white rounded-2xl shadow-sm border-2 border-orange-300 p-5 space-y-3 no-print"></div>
+
             <div id="plan-gantt-print-area" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
@@ -1984,7 +1986,38 @@
         </div>
     </div>
 
-    <div id="labor-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="priority-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-fire text-orange-500 mr-1"></i> ตั้งบ้านเร่งด่วน</h3>
+                <button onclick="closeModal('priority-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">โครงการ *</label>
+                    <select id="priority-project" onchange="onPriorityProjectChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-slate-100"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">แปลง / Block *</label>
+                    <select id="priority-unit" onchange="onPriorityUnitChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-slate-100"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">เลขหลังที่ต้องเร่ง (ช่องสีส้มใน Excel)</label>
+                    <input type="text" id="priority-houses" placeholder="เช่น 106, 112" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">ต้องสร้างเสร็จภายในวันที่ *</label>
+                    <input type="date" id="priority-due" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                <button onclick="closeModal('priority-modal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-medium">ยกเลิก</button>
+                <button onclick="savePriorityForm()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-semibold shadow-sm">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="labor-modal"class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <h3 id="labor-title" class="font-bold text-slate-800 text-sm">ค่าแรงเหมา</h3>
@@ -4666,7 +4699,8 @@
                     'วันเริ่มงาน': u.startDate || '', 'วันจบงาน': u.endDate || '',
                     'ความคืบหน้า (%)': calculateUnitProgress(p.id, u.id),
                     'Sq3-5 (วัน)': u.seqPhase1Days ?? '', 'Sq6-10 (วัน)': u.seqPhase2Days ?? '',
-                    'seqDateOverrides': u.seqDateOverrides ? JSON.stringify(u.seqDateOverrides) : ''
+                    'seqDateOverrides': u.seqDateOverrides ? JSON.stringify(u.seqDateOverrides) : '',
+                    'เร่งด่วน: เลขหลัง': u.priority?.houses || '', 'เร่งด่วน: ต้องเสร็จ': u.priority?.dueDate || ''
                 });
             }));
             addSheet(unitRows, 'แปลงบ้าน');
@@ -4805,7 +4839,8 @@
                             endDate: p.endDate || p.end_date || '',
                             sitePlan: p.sitePlan || p.planImage || null,
                             units: Array.isArray(p.units) ? p.units.map(u => ({
-                                id: u.id || `U-${Math.floor(Math.random()*1000)}`,
+                                ...u, // คงค่าอื่นของแปลงไว้ (บ้านเร่งด่วน, Precast, วันที่กำหนดเอง)
+                                id: u.id ||`U-${Math.floor(Math.random()*1000)}`,
                                 name: u.name || u.unitName || 'แปลงบ้าน',
                                 startDate: u.startDate || u.start_date || '',
                                 endDate: u.endDate || u.end_date || '',
@@ -5578,10 +5613,11 @@
                                 statusLabel = `กำลังสร้าง (${uProg}%)`;
                             }
 
+                            const urgent = uProg < 100 ? getUnitPriority(u) : null;
                             return `
-                                <div class="absolute pin-marker z-20" data-pin-x="${escapeHtml(u.pinX)}" data-pin-y="${escapeHtml(u.pinY)}" style="left: ${escapeHtml(u.pinX)}%; top: ${escapeHtml(u.pinY)}%;" title="${escapeHtml(u.name)} (${statusLabel})">
-                                    <div class="${pinColor} border rounded-full px-0.5 py-[0.5px] sm:px-1 sm:py-[1px] text-[4px] sm:text-[5.5px] font-extrabold flex items-center gap-0.5 shadow-md whitespace-nowrap">
-                                        <i class="fa-solid fa-house text-[3px] sm:text-[4.5px]"></i>
+                                <div class="absolute pin-marker z-20" data-pin-x="${escapeHtml(u.pinX)}" data-pin-y="${escapeHtml(u.pinY)}" style="left: ${escapeHtml(u.pinX)}%; top: ${escapeHtml(u.pinY)}%;" title="${escapeHtml(u.name)} (${statusLabel})${urgent ? ` — เร่งด่วน ต้องเสร็จ ${escapeHtml(urgent.dueDate)}` : ''}">
+                                    <div class="${pinColor} ${urgent ? 'ring-2 ring-orange-400' : ''} border rounded-full px-0.5 py-[0.5px] sm:px-1 sm:py-[1px] text-[4px] sm:text-[5.5px] font-extrabold flex items-center gap-0.5 shadow-md whitespace-nowrap">
+                                        <i class="fa-solid ${urgent ? 'fa-fire text-orange-200' : 'fa-house'} text-[3px] sm:text-[4.5px]"></i>
                                         <span>${escapeHtml(u.name)}</span>
                                         <span class="hidden sm:inline-block bg-black/30 rounded-full px-0.5 text-[4.5px]">${uProg}%</span>
                                     </div>
@@ -5780,6 +5816,166 @@
         }
 
 
+        // ===== บ้านเร่งด่วน: ติ๊กเลือกแปลงที่ต้องเสร็จภายในกำหนด (เก็บไว้ในตัวแปลง: unit.priority = { houses, dueDate }) =====
+        function getUnitPriority(unit) {
+            return unit && unit.priority && unit.priority.dueDate ? unit.priority : null;
+        }
+
+        // เทียบเวลาที่เหลือกับเวลาที่งานที่เหลือต้องใช้ตามแผนปกติของแปลงนั้น
+        function getPriorityStatus(project, unit) {
+            const DAY_MS = 24 * 60 * 60 * 1000;
+            const totalSeq = masterSequences.length || 10;
+            const done = getUnitActualDoneCount(project.id, unit.id);
+            const due = unit.priority.dueDate;
+            const todayStr = toISODateStr(new Date());
+            const daysLeft = Math.round((new Date(due) - new Date(todayStr)) / DAY_MS);
+
+            let daysNeeded = null;
+            const planEnd = getPlannedDateForSeq(unit, totalSeq, totalSeq);
+            const planDone = done > 0 ? getPlannedDateForSeq(unit, done, totalSeq) : new Date(unit.startDate);
+            if (planEnd && planDone && !isNaN(planDone)) daysNeeded = Math.max(0, Math.round((planEnd - planDone) / DAY_MS));
+
+            let tier = 'ok';
+            if (calculateUnitProgress(project.id, unit.id) >= 100) tier = 'done';
+            else if (daysLeft < 0) tier = 'overdue';
+            else if (daysNeeded !== null && daysNeeded > daysLeft) tier = 'risk';
+            return { done, totalSeq, daysLeft, daysNeeded, tier };
+        }
+
+        function renderPlanPriority(filterProjId) {
+            const container = document.getElementById('plan-priority-area');
+            if (!container) return;
+            const isAdmin = !!currentUser && currentUser.role === 'ADMIN';
+            const projects = (filterProjId && filterProjId !== 'ALL') ? projectsData.filter(p => p.id === filterProjId) : projectsData;
+            const items = projects
+                .flatMap(p => (p.units || []).filter(getUnitPriority).map(u => ({ p, u })))
+                .sort((a, b) => a.u.priority.dueDate.localeCompare(b.u.priority.dueDate));
+
+            const badges = {
+                done: ['bg-emerald-100 text-emerald-700', 'เสร็จแล้ว'],
+                ok: ['bg-blue-100 text-blue-700', 'ยังทันเวลา'],
+                risk: ['bg-amber-100 text-amber-800', 'เสี่ยงไม่ทัน'],
+                overdue: ['bg-rose-100 text-rose-700', 'เลยกำหนดแล้ว']
+            };
+            const rowsHtml = items.map(({ p, u }) => {
+                const s = getPriorityStatus(p, u);
+                const [badgeCls, badgeLabel] = badges[s.tier];
+                const timeText = s.tier === 'done' ? '-'
+                    : (s.daysLeft < 0 ? `เลยมา ${-s.daysLeft} วัน` : `เหลือ ${s.daysLeft} วัน`);
+                const needText = (s.tier === 'done' || s.daysNeeded === null) ? '' : `งานที่เหลือตามแผนใช้ ${s.daysNeeded} วัน`;
+                return `
+                    <tr class="hover:bg-orange-50/50">
+                        <td class="py-2.5 px-3 min-w-[160px]">
+                            <div class="font-bold text-slate-800">${escapeHtml(u.name)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(p.name)}</div>
+                        </td>
+                        <td class="py-2.5 px-3 font-semibold text-orange-700 min-w-[140px]">${escapeHtml(u.priority.houses || '-')}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(u.priority.dueDate)}</td>
+                        <td class="py-2.5 px-3 min-w-[150px]">
+                            <div class="font-semibold">${timeText}</div>
+                            <div class="text-[10px] text-slate-400">${needText}</div>
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${s.done}/${s.totalSeq} <span class="text-slate-400">(เหลือ ${Math.max(0, s.totalSeq - s.done)})</span></td>
+                        <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeLabel}</span></td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                            ${isAdmin ? `
+                                <button onclick="openPriorityModal('${jsArg(p.id)}', '${jsArg(u.id)}')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1 rounded-lg text-xs font-semibold">แก้ไข</button>
+                                <button onclick="removePriority('${jsArg(p.id)}', '${jsArg(u.id)}')" title="เอาออกจากบ้านเร่งด่วน" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold"><i class="fa-solid fa-xmark"></i></button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-[17px] flex items-center gap-2"><i class="fa-solid fa-fire text-orange-500"></i> บ้านเร่งด่วน (${items.length})</h3>
+                        <p class="text-xs text-slate-500">แปลงที่ต้องสร้างเสร็จภายในกำหนด จะขึ้นบนสุดของไทม์ไลน์ และมีวงสีส้มบนผังโครงการ</p>
+                    </div>
+                    ${isAdmin ? `<button onclick="openPriorityModal()" class="self-start bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-plus"></i><span>ตั้งบ้านเร่งด่วน</span></button>` : ''}
+                </div>
+                ${items.length === 0 ? '<p class="text-xs text-slate-400 text-center py-3">ยังไม่มีบ้านเร่งด่วน</p>' : `
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-orange-50 text-[11px] font-bold text-slate-500 border-b border-orange-100">
+                                <th class="py-2.5 px-3">แปลง</th>
+                                <th class="py-2.5 px-3">เลขหลังที่เร่ง</th>
+                                <th class="py-2.5 px-3">ต้องเสร็จ</th>
+                                <th class="py-2.5 px-3">เวลา</th>
+                                <th class="py-2.5 px-3">Sequence</th>
+                                <th class="py-2.5 px-3">สถานะ</th>
+                                <th class="py-2.5 px-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-xs divide-y divide-slate-100 text-slate-700">${rowsHtml}</tbody>
+                    </table>
+                </div>`}
+            `;
+        }
+
+        function canSetPriority() {
+            if (currentUser && currentUser.role === 'ADMIN') return true;
+            showNotification('เฉพาะ ADMIN เท่านั้นที่ตั้งบ้านเร่งด่วนได้', 'rose');
+            return false;
+        }
+
+        function openPriorityModal(projectId, unitId) {
+            if (!canSetPriority() || projectsData.length === 0) return;
+            const filterProjId = document.getElementById('plan-project-filter')?.value;
+            const projectSelect = document.getElementById('priority-project');
+            projectSelect.innerHTML = projectsData.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+            projectSelect.value = projectId || (projectsData.some(p => p.id === filterProjId) ? filterProjId : projectsData[0].id);
+            projectSelect.disabled = !!unitId;
+            onPriorityProjectChange(unitId);
+            openModal('priority-modal');
+        }
+
+        function onPriorityProjectChange(unitId) {
+            const project = projectsData.find(p => p.id === document.getElementById('priority-project').value);
+            const unitSelect = document.getElementById('priority-unit');
+            // เลือกได้เฉพาะแปลงที่ยังไม่เสร็จ (ยกเว้นแถวที่กำลังแก้ไข)
+            const units = (project?.units || []).filter(u => u.id === unitId || calculateUnitProgress(project.id, u.id) < 100);
+            unitSelect.innerHTML = units.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}${getUnitPriority(u) ? ' (ตั้งเร่งด่วนอยู่)' : ''}</option>`).join('');
+            if (unitId) unitSelect.value = unitId;
+            unitSelect.disabled = !!unitId;
+            onPriorityUnitChange();
+        }
+
+        function onPriorityUnitChange() {
+            const project = projectsData.find(p => p.id === document.getElementById('priority-project').value);
+            const unit = project?.units?.find(u => u.id === document.getElementById('priority-unit').value);
+            document.getElementById('priority-houses').value = unit?.priority?.houses || '';
+            document.getElementById('priority-due').value = unit?.priority?.dueDate || '';
+        }
+
+        function savePriorityForm() {
+            if (!canSetPriority()) return;
+            const project = projectsData.find(p => p.id === document.getElementById('priority-project').value);
+            const unit = project?.units?.find(u => u.id === document.getElementById('priority-unit').value);
+            const dueDate = document.getElementById('priority-due').value;
+            if (!unit || !dueDate) {
+                showNotification('กรุณาเลือกแปลงและวันที่ต้องเสร็จ', 'rose');
+                return;
+            }
+            unit.priority = { houses: document.getElementById('priority-houses').value.trim(), dueDate };
+            saveDataToDatabase();
+            refreshAllViews();
+            closeModal('priority-modal');
+            showNotification(`ตั้ง ${unit.name} เป็นบ้านเร่งด่วนแล้ว`);
+        }
+
+        function removePriority(projectId, unitId) {
+            if (!canSetPriority()) return;
+            const unit = projectsData.find(p => p.id === projectId)?.units?.find(u => u.id === unitId);
+            if (!unit || !confirm(`เอา ${unit.name} ออกจากบ้านเร่งด่วนใช่หรือไม่?`)) return;
+            delete unit.priority;
+            saveDataToDatabase();
+            refreshAllViews();
+            showNotification('เอาออกจากบ้านเร่งด่วนแล้ว', 'amber');
+        }
+
         // ไทม์ไลน์งานก่อสร้างตาม Sequence — แถวละ 1 แปลงบ้าน แท่งสีคือแต่ละ Sequence เริ่ม-จบเมื่อไหร่ตามแผน
         // แท่งของ Sequence ที่ i คือช่วงจากวันที่ตามแผนของ Sequence ก่อนหน้า ถึงวันที่ตามแผนของ Sequence นี้เอง
         // (ใช้ getPlannedDateForSeq ตัวเดียวกับที่อื่นในระบบ เลยรองรับทั้งโมเดล Precast ปกติ และ seqDateOverrides แบบ KARDEN โดยอัตโนมัติ)
@@ -5829,9 +6025,11 @@
                         if (segEndTime > prevTime) segments.push({ seqIndex: i, start: prevTime, end: segEndTime });
                         prevTime = segEndTime;
                     }
-                    if (segments.length > 0) rows.push({ projectName: p.name, unitName: u.name, segments });
+                    if (segments.length > 0) rows.push({ projectName: p.name, unitName: u.name, segments, priority: getUnitPriority(u) });
                 });
             });
+            // บ้านเร่งด่วนขึ้นบนสุด เรียงตามกำหนดเสร็จ ที่เหลือคงลำดับเดิม
+            rows.sort((a, b) => (a.priority?.dueDate || '9999').localeCompare(b.priority?.dueDate || '9999'));
 
             if (rows.length === 0) {
                 const msg = (hasAnyEligibleUnit && allDoneCount > 0)
@@ -5842,7 +6040,8 @@
             }
 
             const DAY_MS = 24 * 60 * 60 * 1000;
-            const allTimes = rows.flatMap(r => r.segments.flatMap(s => [s.start, s.end]));
+            const allTimes = rows.flatMap(r => r.segments.flatMap(s => [s.start, s.end])
+                .concat(r.priority ? [new Date(r.priority.dueDate).getTime()] : []));
             const rangeMin = Math.min(...allTimes);
             const rangeMax = Math.max(...allTimes);
             const rangeSpan = Math.max(1, rangeMax - rangeMin);
@@ -5882,8 +6081,11 @@
                 ? `<div class="absolute top-0 bottom-0 border-l-2 border-rose-500 z-20 pointer-events-none" style="left:${todayLeftPct}%"></div>`
                 : '';
 
+            const priorityText = r => r.priority
+                ? ` — เร่งด่วน${r.priority.houses ? ` หลัง ${r.priority.houses}` : ''} ต้องเสร็จ ${r.priority.dueDate}`
+                : '';
             const labelColHtml = rows.map(r => `
-                <div class="h-7 flex items-center justify-center text-[11px] font-semibold text-slate-700 border-b border-r border-slate-100 truncate px-1" title="${escapeHtml(r.projectName)} — ${escapeHtml(r.unitName)}">${escapeHtml(r.unitName)}</div>
+                <div class="h-7 flex items-center justify-center text-[11px] font-semibold ${r.priority ? 'bg-orange-500 text-white' : 'text-slate-700'} border-b border-r border-slate-100 truncate px-1" title="${escapeHtml(r.projectName)} — ${escapeHtml(r.unitName)}${escapeHtml(priorityText(r))}">${escapeHtml(r.unitName)}</div>
             `).join('');
 
             const barRowsHtml = rows.map(r => {
@@ -5899,7 +6101,11 @@
                         : '';
                     return bar + centerLine;
                 }).join('');
-                return `<div class="relative h-7 border-b border-slate-100">${barsHtml}</div>`;
+                // ขีดสีส้มเข้ม = วันที่ต้องเสร็จของบ้านเร่งด่วน
+                const dueHtml = r.priority
+                    ? `<div class="absolute top-0 bottom-0 w-1 -translate-x-1/2 bg-orange-600 z-10" style="left:${((new Date(r.priority.dueDate).getTime() - rangeMin) / rangeSpan) * 100}%" title="ต้องเสร็จ ${escapeHtml(r.priority.dueDate)}"></div>`
+                    : '';
+                return `<div class="relative h-7 border-b border-slate-100 ${r.priority ? 'bg-orange-400/20' : ''}">${barsHtml}${dueHtml}</div>`;
             }).join('');
 
             // เรียง legend เป็น 2 คอลัมน์ตามลำดับ: คอลัมน์ซ้าย Seq 1-5 ไล่ลงมา คอลัมน์ขวา Seq 6-10 ไล่ลงมา (ไม่ใช่สลับซ้าย-ขวาทีละอันแบบ grid ปกติ)
@@ -7218,6 +7424,7 @@
             const planViewProjId = filterProjId !== 'ALL' ? filterProjId : (projectsData[0]?.id || null);
             renderPlanMasterPlanSummary(planViewProjId);
             renderPlanExcelEmbedArea(planViewProjId);
+            renderPlanPriority(filterProjId);
             renderPlanGanttChart(filterProjId);
 
             // ---------- 2-4) ภาพรวมแผนงานทั้งโครงการ + รายละเอียดต่อแปลง ----------
@@ -7648,10 +7855,11 @@
 
                             if (!hasPin && !isEditingPinPositionMode) return '';
 
+                            const urgent = uProg < 100 ? getUnitPriority(u) : null;
                             return `
-                                <div class="absolute pin-marker z-20 cursor-pointer" data-pin-x="${escapeHtml(x)}" data-pin-y="${escapeHtml(y)}" style="left: ${escapeHtml(x)}%; top: ${escapeHtml(y)}%;" title="${escapeHtml(u.name)} (${statusLabel})" onclick="event.stopPropagation(); filterAndHighlightUnit('${jsArg(project.id)}', '${jsArg(u.id)}')">
-                                    <div class="${pinColor} border-2 rounded-full px-1 py-0.5 sm:px-2 sm:py-0.5 text-[6px] sm:text-[9px] font-extrabold flex items-center gap-0.5 sm:space-x-1 shadow-md whitespace-nowrap">
-                                        <i class="fa-solid fa-house text-[5px] sm:text-[8px]"></i>
+                                <div class="absolute pin-marker z-20 cursor-pointer" data-pin-x="${escapeHtml(x)}" data-pin-y="${escapeHtml(y)}" style="left: ${escapeHtml(x)}%; top: ${escapeHtml(y)}%;" title="${escapeHtml(u.name)} (${statusLabel})${urgent ? ` — เร่งด่วน ต้องเสร็จ ${escapeHtml(urgent.dueDate)}` : ''}" onclick="event.stopPropagation(); filterAndHighlightUnit('${jsArg(project.id)}', '${jsArg(u.id)}')">
+                                    <div class="${pinColor} ${urgent ? 'ring-4 ring-orange-400' : ''} border-2 rounded-full px-1 py-0.5 sm:px-2 sm:py-0.5 text-[6px] sm:text-[9px] font-extrabold flex items-center gap-0.5 sm:space-x-1 shadow-md whitespace-nowrap">
+                                        <i class="fa-solid ${urgent ? 'fa-fire text-orange-200' : 'fa-house'} text-[5px] sm:text-[8px]"></i>
                                         <span>${escapeHtml(u.name)}</span>
                                         <span class="hidden sm:inline-block bg-black/30 rounded-full px-1 py-0.2 text-[8px]">${uProg}%</span>
                                     </div>
